@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Backend is the owner's external Supabase project via `src/lib/supabase.ts` (publishable key); never enable Lovable Cloud.
+- Public reads go through query options in `src/lib/articles.ts`, which return empty fallbacks so pages render before tables exist.
+- All UI copy is French; per-route SEO via `seo()` in `src/lib/seo.ts`.

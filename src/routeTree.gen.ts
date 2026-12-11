@@ -10,33 +10,115 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CategoriesRouteImport } from './routes/categories'
+import { Route as ConditionsRouteImport } from './routes/conditions'
+import { Route as DroitsAuteurRouteImport } from './routes/droits-auteur'
+import { Route as RechercheRouteImport } from './routes/recherche'
+import { Route as ArticleSlugRouteImport } from './routes/article/$slug'
+import { Route as CategorieSlugRouteImport } from './routes/categorie/$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CategoriesRoute = CategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConditionsRoute = ConditionsRouteImport.update({
+  id: '/conditions',
+  path: '/conditions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DroitsAuteurRoute = DroitsAuteurRouteImport.update({
+  id: '/droits-auteur',
+  path: '/droits-auteur',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RechercheRoute = RechercheRouteImport.update({
+  id: '/recherche',
+  path: '/recherche',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArticleSlugRoute = ArticleSlugRouteImport.update({
+  id: '/article/$slug',
+  path: '/article/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CategorieSlugRoute = CategorieSlugRouteImport.update({
+  id: '/categorie/$slug',
+  path: '/categorie/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/categories': typeof CategoriesRoute
+  '/conditions': typeof ConditionsRoute
+  '/droits-auteur': typeof DroitsAuteurRoute
+  '/recherche': typeof RechercheRoute
+  '/article/$slug': typeof ArticleSlugRoute
+  '/categorie/$slug': typeof CategorieSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/categories': typeof CategoriesRoute
+  '/conditions': typeof ConditionsRoute
+  '/droits-auteur': typeof DroitsAuteurRoute
+  '/recherche': typeof RechercheRoute
+  '/article/$slug': typeof ArticleSlugRoute
+  '/categorie/$slug': typeof CategorieSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/categories': typeof CategoriesRoute
+  '/conditions': typeof ConditionsRoute
+  '/droits-auteur': typeof DroitsAuteurRoute
+  '/recherche': typeof RechercheRoute
+  '/article/$slug': typeof ArticleSlugRoute
+  '/categorie/$slug': typeof CategorieSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/categories'
+    | '/conditions'
+    | '/droits-auteur'
+    | '/recherche'
+    | '/article/$slug'
+    | '/categorie/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/categories'
+    | '/conditions'
+    | '/droits-auteur'
+    | '/recherche'
+    | '/article/$slug'
+    | '/categorie/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/categories'
+    | '/conditions'
+    | '/droits-auteur'
+    | '/recherche'
+    | '/article/$slug'
+    | '/categorie/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CategoriesRoute: typeof CategoriesRoute
+  ConditionsRoute: typeof ConditionsRoute
+  DroitsAuteurRoute: typeof DroitsAuteurRoute
+  RechercheRoute: typeof RechercheRoute
+  ArticleSlugRoute: typeof ArticleSlugRoute
+  CategorieSlugRoute: typeof CategorieSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +130,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/categories': {
+      id: '/categories'
+      path: '/categories'
+      fullPath: '/categories'
+      preLoaderRoute: typeof CategoriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conditions': {
+      id: '/conditions'
+      path: '/conditions'
+      fullPath: '/conditions'
+      preLoaderRoute: typeof ConditionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/droits-auteur': {
+      id: '/droits-auteur'
+      path: '/droits-auteur'
+      fullPath: '/droits-auteur'
+      preLoaderRoute: typeof DroitsAuteurRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recherche': {
+      id: '/recherche'
+      path: '/recherche'
+      fullPath: '/recherche'
+      preLoaderRoute: typeof RechercheRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/article/$slug': {
+      id: '/article/$slug'
+      path: '/article/$slug'
+      fullPath: '/article/$slug'
+      preLoaderRoute: typeof ArticleSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/categorie/$slug': {
+      id: '/categorie/$slug'
+      path: '/categorie/$slug'
+      fullPath: '/categorie/$slug'
+      preLoaderRoute: typeof CategorieSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CategoriesRoute: CategoriesRoute,
+  ConditionsRoute: ConditionsRoute,
+  DroitsAuteurRoute: DroitsAuteurRoute,
+  RechercheRoute: RechercheRoute,
+  ArticleSlugRoute: ArticleSlugRoute,
+  CategorieSlugRoute: CategorieSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
