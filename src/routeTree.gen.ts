@@ -12,7 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CategoriesRouteImport } from './routes/categories'
 import { Route as ConditionsRouteImport } from './routes/conditions'
+import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as DroitsAuteurRouteImport } from './routes/droits-auteur'
+import { Route as PartenariatsRouteImport } from './routes/partenariats'
 import { Route as RechercheRouteImport } from './routes/recherche'
 import { Route as ArticleSlugRouteImport } from './routes/article/$slug'
 import { Route as CategorieSlugRouteImport } from './routes/categorie/$slug'
@@ -32,9 +34,19 @@ const ConditionsRoute = ConditionsRouteImport.update({
   path: '/conditions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
+  id: '/confidentialite',
+  path: '/confidentialite',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DroitsAuteurRoute = DroitsAuteurRouteImport.update({
   id: '/droits-auteur',
   path: '/droits-auteur',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartenariatsRoute = PartenariatsRouteImport.update({
+  id: '/partenariats',
+  path: '/partenariats',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RechercheRoute = RechercheRouteImport.update({
@@ -57,7 +69,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/categories': typeof CategoriesRoute
   '/conditions': typeof ConditionsRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/droits-auteur': typeof DroitsAuteurRoute
+  '/partenariats': typeof PartenariatsRoute
   '/recherche': typeof RechercheRoute
   '/article/$slug': typeof ArticleSlugRoute
   '/categorie/$slug': typeof CategorieSlugRoute
@@ -66,7 +80,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/categories': typeof CategoriesRoute
   '/conditions': typeof ConditionsRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/droits-auteur': typeof DroitsAuteurRoute
+  '/partenariats': typeof PartenariatsRoute
   '/recherche': typeof RechercheRoute
   '/article/$slug': typeof ArticleSlugRoute
   '/categorie/$slug': typeof CategorieSlugRoute
@@ -76,7 +92,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/categories': typeof CategoriesRoute
   '/conditions': typeof ConditionsRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/droits-auteur': typeof DroitsAuteurRoute
+  '/partenariats': typeof PartenariatsRoute
   '/recherche': typeof RechercheRoute
   '/article/$slug': typeof ArticleSlugRoute
   '/categorie/$slug': typeof CategorieSlugRoute
@@ -87,7 +105,9 @@ export interface FileRouteTypes {
     | '/'
     | '/categories'
     | '/conditions'
+    | '/confidentialite'
     | '/droits-auteur'
+    | '/partenariats'
     | '/recherche'
     | '/article/$slug'
     | '/categorie/$slug'
@@ -96,7 +116,9 @@ export interface FileRouteTypes {
     | '/'
     | '/categories'
     | '/conditions'
+    | '/confidentialite'
     | '/droits-auteur'
+    | '/partenariats'
     | '/recherche'
     | '/article/$slug'
     | '/categorie/$slug'
@@ -105,7 +127,9 @@ export interface FileRouteTypes {
     | '/'
     | '/categories'
     | '/conditions'
+    | '/confidentialite'
     | '/droits-auteur'
+    | '/partenariats'
     | '/recherche'
     | '/article/$slug'
     | '/categorie/$slug'
@@ -115,7 +139,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CategoriesRoute: typeof CategoriesRoute
   ConditionsRoute: typeof ConditionsRoute
+  ConfidentialiteRoute: typeof ConfidentialiteRoute
   DroitsAuteurRoute: typeof DroitsAuteurRoute
+  PartenariatsRoute: typeof PartenariatsRoute
   RechercheRoute: typeof RechercheRoute
   ArticleSlugRoute: typeof ArticleSlugRoute
   CategorieSlugRoute: typeof CategorieSlugRoute
@@ -144,11 +170,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConditionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/confidentialite': {
+      id: '/confidentialite'
+      path: '/confidentialite'
+      fullPath: '/confidentialite'
+      preLoaderRoute: typeof ConfidentialiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/droits-auteur': {
       id: '/droits-auteur'
       path: '/droits-auteur'
       fullPath: '/droits-auteur'
       preLoaderRoute: typeof DroitsAuteurRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partenariats': {
+      id: '/partenariats'
+      path: '/partenariats'
+      fullPath: '/partenariats'
+      preLoaderRoute: typeof PartenariatsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recherche': {
@@ -179,7 +219,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CategoriesRoute: CategoriesRoute,
   ConditionsRoute: ConditionsRoute,
+  ConfidentialiteRoute: ConfidentialiteRoute,
   DroitsAuteurRoute: DroitsAuteurRoute,
+  PartenariatsRoute: PartenariatsRoute,
   RechercheRoute: RechercheRoute,
   ArticleSlugRoute: ArticleSlugRoute,
   CategorieSlugRoute: CategorieSlugRoute,
