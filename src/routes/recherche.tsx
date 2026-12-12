@@ -16,20 +16,35 @@ function SearchPage() {
   const { q = "" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data = [], isFetching } = useQuery(searchQuery(q));
+
   return (
     <Page>
       <h1 className="font-serif text-5xl text-foreground">Recherche</h1>
+      <label htmlFor="article-search" className="sr-only">
+        Rechercher un article
+      </label>
       <input
+        id="article-search"
         type="search"
         aria-label="Rechercher un article"
         placeholder="Titre, sujet…"
-        defaultValue={q}
-        onChange={(e) => void navigate({ to: ".", search: e.target.value ? { q: e.target.value } : {}, replace: true })}
+        value={q}
+        onChange={(e) =>
+          void navigate({
+            to: ".",
+            search: e.target.value ? { q: e.target.value } : {},
+            replace: true,
+          })
+        }
         className="mt-8 w-full border-b-2 border-foreground bg-transparent py-3 font-serif text-2xl outline-hidden focus:border-primary"
       />
-      <div className="mt-12">
-        {q.trim().length >= 2 && !isFetching && data.length === 0 && <p className="text-muted-foreground">Aucun résultat pour « {q} ».</p>}
-        <div className="grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">{data.map((a) => <ArticleCard key={a.id} a={a} />)}</div>
+      <div className="mt-12" aria-live="polite">
+        {q.trim().length >= 2 && !isFetching && data.length === 0 && (
+          <p className="text-muted-foreground">Aucun résultat pour « {q} ».</p>
+        )}
+        <div className="grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+          {data.map((a) => <ArticleCard key={a.id} a={a} />)}
+        </div>
       </div>
     </Page>
   );
