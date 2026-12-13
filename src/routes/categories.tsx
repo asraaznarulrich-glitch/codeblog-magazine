@@ -17,11 +17,24 @@ function Categories() {
     <Page>
       <h1 className="font-serif text-5xl text-foreground">Catégories</h1>
       {data.length === 0 ? (
-        <div className="mt-10"><EmptyState title="Aucune catégorie pour l'instant" text="Les catégories apparaîtront avec les premiers articles." /></div>
+        <div className="mt-10">
+          <EmptyState
+            title="Aucune catégorie pour l'instant"
+            text="Les catégories apparaîtront avec les premiers articles."
+          />
+        </div>
       ) : (
         <ul className="mt-10 divide-y divide-border border-y border-border">
           {data.map((c) => (
-            <li key={c.id}><Link to="/categorie/$slug" params={{ slug: c.slug }} className="block py-6 font-serif text-3xl hover:text-primary">{c.name}</Link></li>
+            <li key={c.id}>
+              <Link
+                to="/categorie/$slug"
+                params={{ slug: c.slug }}
+                className="block py-6 font-serif text-3xl hover:text-primary"
+              >
+                {c.name}
+              </Link>
+            </li>
           ))}
         </ul>
       )}

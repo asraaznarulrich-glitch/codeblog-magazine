@@ -16,12 +16,25 @@ export function ShareLinks({ title }: { title: string }) {
     <div className="flex flex-wrap items-center gap-3 text-sm">
       <span className="font-semibold text-foreground">Partager :</span>
       {links.map((l) => (
-        <a key={l.name} href={l.href} target="_blank" rel="noopener noreferrer" className="rounded-full border border-border px-4 py-1.5 text-muted-foreground hover:border-primary hover:text-primary">{l.name}</a>
+        <a
+          key={l.name}
+          href={l.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-full border border-border px-4 py-1.5 text-muted-foreground hover:border-primary hover:text-primary"
+        >
+          {l.name}
+        </a>
       ))}
       <button
-        onClick={() => { void navigator.clipboard.writeText(url); setCopied(true); }}
+        onClick={() => {
+          void navigator.clipboard.writeText(url);
+          setCopied(true);
+        }}
         className="rounded-full border border-border px-4 py-1.5 text-muted-foreground hover:border-primary hover:text-primary"
-      >{copied ? "Lien copié" : "Copier le lien"}</button>
+      >
+        {copied ? "Lien copié" : "Copier le lien"}
+      </button>
     </div>
   );
 }

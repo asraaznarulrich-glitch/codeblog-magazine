@@ -1,36 +1,53 @@
 # Codeblog Magazine
 
-Construis Codeblog avec le style magazine épuré bleu, en commençant par la structure des pages et la connexion de mon projet Supabase.
+Codeblog est un magazine numérique éditorial entièrement en français, doté d'un design épuré à dominante bleue sur fond blanc.
 
-Codeblog est un blog (pas un réseau social), entièrement en français, gratuit pour l'instant (des forfaits payants viendront plus tard, quand les visites augmenteront).
+## Fonctionnalités
 
-Auteur : moi seul. Je publie des articles avec un texte mis en forme et des fichiers intégrés (images, vidéos, audio, PDF et autres fichiers numériques), une image de couverture, des brouillons, des catégories et des tags. Je peux gérer les avis (en supprimer, y répondre).
+- **Publications éditoriales** : page d'accueil avec les derniers articles, pages articles détaillées, catégories, recherche et liens de partage.
+- **Pages légales et partenariats** : conditions générales d'utilisation, politique de confidentialité, droits d'auteur, clause de non-responsabilité et page Partenariats.
+- **Backend externe Supabase** : connexion directe au projet Supabase du propriétaire (`src/lib/supabase.ts`) via une clé publishable, avec repli gracieux en l'absence de tables.
+- **Évolutions prévues** : espace auteur, gestion complète des fichiers intégrés (images, vidéos, audio, PDF) et système d'avis écrits et vocaux (voir `roadmap.md`).
 
-Lecteurs : ils lisent les articles (page d'accueil avec les derniers articles, une page par article, catégories, recherche), voient un aperçu des fichiers et peuvent les télécharger. Ils laissent des avis sans créer de compte : un prénom et une adresse Gmail suffisent (seules les adresses Gmail sont acceptées, et l'adresse n'est jamais affichée publiquement). Un avis est soit écrit, soit oral (message vocal enregistré depuis le navigateur, minimum 10 secondes, maximum 5 minutes). Les avis sont publiés directement. Chaque avis contient une note (par exemple 1 à 5 étoiles), et chaque fichier/contenu est évalué séparément : il a sa propre note moyenne et ses propres avis.
+## Architecture technique
 
-Aussi : bon référencement Google, liens de partage, pages légales (conditions d'utilisation, droits d'auteur).
+- **Framework** : React 19 + TypeScript + TanStack Start (rendu SSR via Nitro `node-server` et routage basé sur les fichiers dans `src/routes/`)
+- **Bundler** : Vite 8
+- **Styles** : Tailwind CSS 4 (`@tailwindcss/vite`) + composants UI Radix / shadcn
+- **Requêtes & cache** : TanStack React Query (`src/lib/articles.ts`)
+- **Base de données & stockage** : Supabase (`@supabase/supabase-js`)
 
-Design : magazine épuré — fond blanc, grandes images, typographie élégante très lisible, bleu comme couleur principale.
+## Configuration et variables d'environnement
 
-Base de données : utiliser mon propre projet Supabase, pas Lovable Cloud (n'active pas Lovable Cloud). URL du projet : https://ewohoqtpwarempsglefq.supabase.co (clé publishable : sb_publishable_giiyB6u5W0d0YtxAwBO3Qw_NEQYSDW4). Je connecterai le projet via Settings → General → External Supabase → Connect. Une fois connecté, créer toutes les tables et tous les espaces de stockage nécessaires (articles, catégories, tags, fichiers, avis, notes, réponses, images, vidéos, documents, messages vocaux).
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/a0531e3a-3cbf-4fe2-b8c1-7ce0e7a84327).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Le projet utilise les variables d'environnement suivantes (optionnelles grâce aux valeurs de repli configurées pour la clé publique Supabase) :
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+cp .env.example .env
+```
+
+Variables disponibles dans `.env.example` :
+
+- `VITE_SUPABASE_URL` : URL du projet Supabase
+- `VITE_SUPABASE_PUBLISHABLE_KEY` : clé publishable (publique) Supabase
+
+> **Sécurité :** ne placez jamais la clé `service_role` ni aucun secret privé dans une variable `VITE_*` ou dans le code frontend.
+
+## Développement local
+
+Prérequis : Node.js 22+ et npm.
+
+```sh
+npm install
 npm run dev
 ```
+
+Le serveur de développement démarre sur `http://0.0.0.0:3000`.
+
+## Scripts disponibles
+
+- `npm run dev` : lance le serveur de développement Vite + TanStack Start sur le port 3000
+- `npm run build` : compile l'application client et le serveur SSR Node.js dans `.output/`
+- `npm start` : démarre le serveur de production Node.js (`node .output/server/index.mjs`)
+- `npm run lint` : vérifie la qualité du code avec ESLint et Prettier
+- `npm run format` : formate le code avec Prettier
+- `npm test` : exécute les tests unitaires avec Vitest

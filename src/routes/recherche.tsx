@@ -43,7 +43,9 @@ function SearchPage() {
           <p className="text-muted-foreground">Aucun résultat pour « {q} ».</p>
         )}
         <div className="grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
-          {data.map((a) => <ArticleCard key={a.id} a={a} />)}
+          {data.map((a) => (
+            <ArticleCard key={a.id} a={a} />
+          ))}
         </div>
       </div>
     </Page>
