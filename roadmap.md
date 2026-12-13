@@ -5,3 +5,4 @@
 - [ ] Espace auteur (connexion, éditeur mis en forme, brouillons, tags, fichiers intégrés)
 - [ ] Avis écrits/vocaux avec note, par article et par fichier ; réponses et suppression par l'auteur
 - [ ] Aperçu et téléchargement des fichiers ; sitemap
+- [ ] Bouton Menu en haut au centre

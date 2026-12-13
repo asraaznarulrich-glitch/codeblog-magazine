@@ -14,6 +14,7 @@ import { Route as CategoriesRouteImport } from './routes/categories'
 import { Route as ConditionsRouteImport } from './routes/conditions'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as DroitsAuteurRouteImport } from './routes/droits-auteur'
+import { Route as NonResponsabiliteRouteImport } from './routes/non-responsabilite'
 import { Route as PartenariatsRouteImport } from './routes/partenariats'
 import { Route as RechercheRouteImport } from './routes/recherche'
 import { Route as ArticleSlugRouteImport } from './routes/article/$slug'
@@ -44,6 +45,11 @@ const DroitsAuteurRoute = DroitsAuteurRouteImport.update({
   path: '/droits-auteur',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NonResponsabiliteRoute = NonResponsabiliteRouteImport.update({
+  id: '/non-responsabilite',
+  path: '/non-responsabilite',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PartenariatsRoute = PartenariatsRouteImport.update({
   id: '/partenariats',
   path: '/partenariats',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/droits-auteur': typeof DroitsAuteurRoute
+  '/non-responsabilite': typeof NonResponsabiliteRoute
   '/partenariats': typeof PartenariatsRoute
   '/recherche': typeof RechercheRoute
   '/article/$slug': typeof ArticleSlugRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/droits-auteur': typeof DroitsAuteurRoute
+  '/non-responsabilite': typeof NonResponsabiliteRoute
   '/partenariats': typeof PartenariatsRoute
   '/recherche': typeof RechercheRoute
   '/article/$slug': typeof ArticleSlugRoute
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/droits-auteur': typeof DroitsAuteurRoute
+  '/non-responsabilite': typeof NonResponsabiliteRoute
   '/partenariats': typeof PartenariatsRoute
   '/recherche': typeof RechercheRoute
   '/article/$slug': typeof ArticleSlugRoute
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/conditions'
     | '/confidentialite'
     | '/droits-auteur'
+    | '/non-responsabilite'
     | '/partenariats'
     | '/recherche'
     | '/article/$slug'
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/conditions'
     | '/confidentialite'
     | '/droits-auteur'
+    | '/non-responsabilite'
     | '/partenariats'
     | '/recherche'
     | '/article/$slug'
@@ -129,6 +140,7 @@ export interface FileRouteTypes {
     | '/conditions'
     | '/confidentialite'
     | '/droits-auteur'
+    | '/non-responsabilite'
     | '/partenariats'
     | '/recherche'
     | '/article/$slug'
@@ -141,6 +153,7 @@ export interface RootRouteChildren {
   ConditionsRoute: typeof ConditionsRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
   DroitsAuteurRoute: typeof DroitsAuteurRoute
+  NonResponsabiliteRoute: typeof NonResponsabiliteRoute
   PartenariatsRoute: typeof PartenariatsRoute
   RechercheRoute: typeof RechercheRoute
   ArticleSlugRoute: typeof ArticleSlugRoute
@@ -184,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DroitsAuteurRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/non-responsabilite': {
+      id: '/non-responsabilite'
+      path: '/non-responsabilite'
+      fullPath: '/non-responsabilite'
+      preLoaderRoute: typeof NonResponsabiliteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/partenariats': {
       id: '/partenariats'
       path: '/partenariats'
@@ -221,6 +241,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConditionsRoute: ConditionsRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
   DroitsAuteurRoute: DroitsAuteurRoute,
+  NonResponsabiliteRoute: NonResponsabiliteRoute,
   PartenariatsRoute: PartenariatsRoute,
   RechercheRoute: RechercheRoute,
   ArticleSlugRoute: ArticleSlugRoute,

@@ -1,18 +1,71 @@
 import { Link } from "@tanstack/react-router";
+import { ChevronDown, Menu as MenuIcon } from "lucide-react";
 import type { ReactNode } from "react";
+
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+const mainLinks = [
+  { to: "/", label: "Accueil" },
+  { to: "/categories", label: "Catégories" },
+  { to: "/recherche", label: "Recherche" },
+  { to: "/partenariats", label: "Partenariats" },
+] as const;
+
+const informationLinks = [
+  { to: "/confidentialite", label: "Confidentialité" },
+  { to: "/conditions", label: "Conditions d'utilisation" },
+  { to: "/droits-auteur", label: "Droits d'auteur" },
+  { to: "/non-responsabilite", label: "Clause de non-responsabilité" },
+] as const;
 
 export function SiteHeader() {
   return (
     <header className="border-b border-border">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-6">
-        <Link to="/" className="font-serif text-3xl tracking-tight text-foreground">
+      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-5 sm:px-6 sm:py-6">
+        <Link to="/" className="justify-self-start font-serif text-2xl tracking-tight text-foreground sm:text-3xl">
           Code<span className="text-primary">blog</span>
         </Link>
-        <nav className="flex items-center gap-6 text-sm font-medium">
-          <Link to="/categories" className="text-muted-foreground hover:text-primary" activeProps={{ className: "text-primary" }}>Catégories</Link>
-          <Link to="/recherche" className="text-muted-foreground hover:text-primary" activeProps={{ className: "text-primary" }}>Recherche</Link>
-          <Link to="/partenariats" className="text-muted-foreground hover:text-primary" activeProps={{ className: "text-primary" }}>Partenariats</Link>
-        </nav>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="rounded-none border-border px-3 sm:px-4" aria-label="Ouvrir le menu">
+              <MenuIcon aria-hidden="true" />
+              <span>Menu</span>
+              <ChevronDown aria-hidden="true" className="text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="center" sideOffset={10} className="w-64 rounded-none p-2">
+            <DropdownMenuLabel className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              Explorer Codeblog
+            </DropdownMenuLabel>
+            {mainLinks.map((link) => (
+              <DropdownMenuItem key={link.to} asChild className="cursor-pointer rounded-none px-3 py-2.5">
+                <Link to={link.to} activeProps={{ className: "text-primary" }} activeOptions={{ exact: link.to === "/" }}>
+                  {link.label}
+                </Link>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator className="my-2" />
+            <DropdownMenuLabel className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              Informations
+            </DropdownMenuLabel>
+            {informationLinks.map((link) => (
+              <DropdownMenuItem key={link.to} asChild className="cursor-pointer rounded-none px-3 py-2.5">
+                <Link to={link.to} activeProps={{ className: "text-primary" }}>
+                  {link.label}
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <span aria-hidden="true" />
       </div>
     </header>
   );
@@ -28,6 +81,7 @@ export function SiteFooter() {
           <Link to="/confidentialite" className="hover:text-primary">Confidentialité</Link>
           <Link to="/conditions" className="hover:text-primary">Conditions d'utilisation</Link>
           <Link to="/droits-auteur" className="hover:text-primary">Droits d'auteur</Link>
+          <Link to="/non-responsabilite" className="hover:text-primary">Non-responsabilité</Link>
         </div>
       </div>
     </footer>
