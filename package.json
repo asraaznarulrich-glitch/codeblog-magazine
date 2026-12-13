@@ -3,16 +3,20 @@
   "private": true,
   "sideEffects": false,
   "type": "module",
+  "workspaces": [
+    "backend",
+    "front-end"
+  ],
   "scripts": {
-    "dev": "vite dev --host 0.0.0.0 --port 3000",
-    "build": "vite build",
-    "build:dev": "vite build --mode development",
-    "preview": "vite preview",
-    "start": "node .output/server/index.mjs",
+    "dev": "npm --prefix front-end run dev",
+    "build": "npm --prefix front-end run build",
+    "build:dev": "npm --prefix front-end run build:dev",
+    "preview": "npm --prefix front-end run preview",
+    "start": "npm --prefix front-end run start",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "npm --prefix front-end run test",
+    "test:watch": "npm --prefix front-end run test:watch"
   },
   "overrides": {
     "rolldown": "1.2.1",

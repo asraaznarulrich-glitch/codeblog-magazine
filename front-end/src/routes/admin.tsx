@@ -1,0 +1,1327 @@
+import type { Session } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  CheckCircle2,
+  Database,
+  Eye,
+  FileText,
+  FolderPlus,
+  ImagePlus,
+  LogOut,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  checkSupabaseSchemaStatus,
+  createAdminCategory,
+  deleteAdminArticle,
+  deleteAdminCategory,
+  getAdminSession,
+  listAdminArticles,
+  listAdminCategories,
+  onAdminAuthChange,
+  saveAdminArticle,
+  signInAdmin,
+  signOutAdmin,
+  uploadBlogMedia,
+  type AdminArticle,
+  type ArticleStatus,
+  type SchemaStatus,
+} from "@backend/admin";
+import { estimateReadingMinutes, formatDate, slugify, type Category } from "@backend/articles";
+import { sanitizeArticleHtml, sanitizeSafeUrl } from "@backend/sanitize";
+import { Page } from "@/components/blog/Layout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { buildSeoHead, resolveOriginFromMatches } from "@/lib/seo";
+import { buildAbsoluteUrl, SITE_NAME, SITE_OWNER } from "@/lib/site";
+
+export const Route = createFileRoute("/admin")({
+  head: ({ matches }) =>
+    buildSeoHead({
+      title: "Espace auteur — Administration",
+      description:
+        "Espace d'administration éditoriale de Codeblog Magazine : rédaction, brouillons, médias et publication SEO.",
+      path: "/admin",
+      origin: resolveOriginFromMatches(matches),
+      noindex: true,
+    }),
+  component: AdminPage,
+});
+
+type AdminTab = "articles" | "editor" | "categories";
+type StatusFilter = "all" | "published" | "draft";
+
+type EditorFormState = {
+  id?: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  cover_url: string;
+  cover_alt: string;
+  author_name: string;
+  status: ArticleStatus;
+  category_id: string;
+  published_at: string | null;
+};
+
+function createEmptyEditor(): EditorFormState {
+  return {
+    title: "",
+    slug: "",
+    excerpt: "",
+    content: "<p>Rédigez votre article ici...</p>",
+    cover_url: "",
+    cover_alt: "",
+    author_name: SITE_OWNER,
+    status: "draft",
+    category_id: "",
+    published_at: null,
+  };
+}
+
+function toEditorState(article: AdminArticle): EditorFormState {
+  return {
+    id: article.id,
+    title: article.title,
+    slug: article.slug,
+    excerpt: article.excerpt ?? "",
+    content: article.content ?? "",
+    cover_url: article.cover_url ?? "",
+    cover_alt: article.cover_alt ?? "",
+    author_name: article.author_name?.trim() || SITE_OWNER,
+    status: article.status === "published" ? "published" : "draft",
+    category_id: article.category_id ?? "",
+    published_at: article.published_at ?? null,
+  };
+}
+
+const SETUP_SQL_SNIPPET = `-- Exécutez backend/supabase/schema.sql dans votre Supabase SQL Editor
+create extension if not exists pgcrypto;
+
+create table if not exists public.categories (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  slug text not null unique,
+  description text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.articles (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  slug text not null unique,
+  excerpt text,
+  content text not null default '',
+  cover_url text,
+  cover_alt text,
+  author_name text not null default 'Aznar Ulrich',
+  status text not null default 'draft' check (status in ('draft', 'published')),
+  category_id uuid references public.categories(id) on delete set null,
+  published_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);`;
+
+function AdminPage() {
+  const queryClient = useQueryClient();
+  const [session, setSession] = useState<Session | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+
+  const [schemaStatus, setSchemaStatus] = useState<SchemaStatus>({
+    ready: true,
+    missingTables: false,
+  });
+  const [showSqlHelp, setShowSqlHelp] = useState(false);
+
+  const [articles, setArticles] = useState<AdminArticle[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loadingData, setLoadingData] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
+    null,
+  );
+
+  const [activeTab, setActiveTab] = useState<AdminTab>("articles");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmDeleteCatId, setConfirmDeleteCatId] = useState<string | null>(null);
+
+  const [form, setForm] = useState<EditorFormState>(createEmptyEditor);
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [editorMode, setEditorMode] = useState<"write" | "preview">("write");
+  const [savingArticle, setSavingArticle] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategorySlug, setNewCategorySlug] = useState("");
+  const [creatingCategory, setCreatingCategory] = useState(false);
+
+  const contentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const loadWorkspaceData = useCallback(async () => {
+    setLoadingData(true);
+    const schema = await checkSupabaseSchemaStatus();
+    setSchemaStatus(schema);
+
+    if (!schema.missingTables) {
+      const [articlesRes, categoriesRes] = await Promise.all([
+        listAdminArticles(),
+        listAdminCategories(),
+      ]);
+      if (articlesRes.error) {
+        setFeedback({ type: "error", text: articlesRes.error });
+      } else {
+        setArticles(articlesRes.articles);
+      }
+      if (!categoriesRes.error) {
+        setCategories(categoriesRes.categories);
+      }
+    } else {
+      setArticles([]);
+      setCategories([]);
+    }
+    setLoadingData(false);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    void getAdminSession().then((currentSession) => {
+      if (!mounted) return;
+      setSession(currentSession);
+      setAuthChecked(true);
+      if (currentSession) {
+        void loadWorkspaceData();
+      }
+    });
+
+    const unsubscribe = onAdminAuthChange((nextSession) => {
+      if (!mounted) return;
+      setSession(nextSession);
+      setAuthChecked(true);
+      if (nextSession) {
+        void loadWorkspaceData();
+      }
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, [loadWorkspaceData]);
+
+  async function handleLogin(e: FormEvent) {
+    e.preventDefault();
+    setAuthError(null);
+    setSigningIn(true);
+    const { error } = await signInAdmin(email, password);
+    setSigningIn(false);
+    if (error) {
+      setAuthError(error);
+      return;
+    }
+    setPassword("");
+  }
+
+  async function handleLogout() {
+    await signOutAdmin();
+    setArticles([]);
+    setCategories([]);
+    setFeedback(null);
+  }
+
+  function startNewArticle() {
+    setForm(createEmptyEditor());
+    setSlugTouched(false);
+    setEditorMode("write");
+    setFeedback(null);
+    setActiveTab("editor");
+  }
+
+  function openArticleInEditor(article: AdminArticle) {
+    setForm(toEditorState(article));
+    setSlugTouched(true);
+    setEditorMode("write");
+    setFeedback(null);
+    setActiveTab("editor");
+  }
+
+  async function invalidatePublicQueries() {
+    await queryClient.invalidateQueries({ queryKey: ["articles"] });
+    await queryClient.invalidateQueries({ queryKey: ["article"] });
+    await queryClient.invalidateQueries({ queryKey: ["categories"] });
+    await queryClient.invalidateQueries({ queryKey: ["category-articles"] });
+    await queryClient.invalidateQueries({ queryKey: ["search"] });
+  }
+
+  async function handleSaveArticle(targetStatus?: ArticleStatus) {
+    setFeedback(null);
+    setSavingArticle(true);
+    const nextStatus = targetStatus ?? form.status;
+
+    const { article, error } = await saveAdminArticle({
+      ...(form.id ? { id: form.id } : {}),
+      title: form.title,
+      slug: form.slug || form.title,
+      excerpt: form.excerpt,
+      content: form.content,
+      cover_url: form.cover_url,
+      cover_alt: form.cover_alt,
+      author_name: form.author_name,
+      status: nextStatus,
+      category_id: form.category_id || null,
+      published_at: form.published_at,
+    });
+
+    setSavingArticle(false);
+
+    if (error || !article) {
+      setFeedback({ type: "error", text: error ?? "Impossible d'enregistrer l'article." });
+      return;
+    }
+
+    setForm((prev) => ({
+      ...prev,
+      id: article.id,
+      slug: article.slug,
+      status: article.status,
+      published_at: article.published_at,
+    }));
+    setSlugTouched(true);
+    setFeedback({
+      type: "success",
+      text:
+        article.status === "published"
+          ? `Article « ${article.title} » publié et ajouté au sitemap.`
+          : `Brouillon « ${article.title} » enregistré.`,
+    });
+    await loadWorkspaceData();
+    await invalidatePublicQueries();
+  }
+
+  async function handleToggleStatus(article: AdminArticle) {
+    setFeedback(null);
+    const nextStatus: ArticleStatus = article.status === "published" ? "draft" : "published";
+    const { error } = await saveAdminArticle({
+      id: article.id,
+      title: article.title,
+      slug: article.slug,
+      excerpt: article.excerpt ?? "",
+      content: article.content ?? "",
+      cover_url: article.cover_url ?? "",
+      cover_alt: article.cover_alt ?? "",
+      author_name: article.author_name ?? SITE_OWNER,
+      status: nextStatus,
+      category_id: article.category_id,
+      published_at: article.published_at,
+    });
+
+    if (error) {
+      setFeedback({ type: "error", text: error });
+      return;
+    }
+    setFeedback({
+      type: "success",
+      text:
+        nextStatus === "published"
+          ? `« ${article.title} » est maintenant publié.`
+          : `« ${article.title} » a été repassé en brouillon.`,
+    });
+    await loadWorkspaceData();
+    await invalidatePublicQueries();
+  }
+
+  async function handleDeleteArticle(id: string) {
+    setFeedback(null);
+    const { error } = await deleteAdminArticle(id);
+    setConfirmDeleteId(null);
+    if (error) {
+      setFeedback({ type: "error", text: error });
+      return;
+    }
+    if (form.id === id) {
+      setForm(createEmptyEditor());
+      setSlugTouched(false);
+    }
+    setFeedback({ type: "success", text: "Article supprimé." });
+    await loadWorkspaceData();
+    await invalidatePublicQueries();
+  }
+
+  async function handleCoverFileChange(file: File | undefined) {
+    if (!file) return;
+    setFeedback(null);
+    setUploadingCover(true);
+    const { url, error } = await uploadBlogMedia(file);
+    setUploadingCover(false);
+    if (error || !url) {
+      setFeedback({ type: "error", text: error ?? "Échec du téléversement." });
+      return;
+    }
+    setForm((prev) => ({
+      ...prev,
+      cover_url: url,
+      cover_alt: prev.cover_alt || prev.title || file.name.replace(/\.[^.]+$/, ""),
+    }));
+    setFeedback({ type: "success", text: "Image téléversée vers le stockage Supabase." });
+  }
+
+  async function handleCreateCategory(e: FormEvent) {
+    e.preventDefault();
+    setFeedback(null);
+    setCreatingCategory(true);
+    const { category, error } = await createAdminCategory(newCategoryName, newCategorySlug);
+    setCreatingCategory(false);
+    if (error || !category) {
+      setFeedback({ type: "error", text: error ?? "Impossible de créer la catégorie." });
+      return;
+    }
+    setNewCategoryName("");
+    setNewCategorySlug("");
+    setFeedback({ type: "success", text: `Catégorie « ${category.name} » créée.` });
+    await loadWorkspaceData();
+    await invalidatePublicQueries();
+  }
+
+  async function handleDeleteCategory(id: string) {
+    setFeedback(null);
+    const { error } = await deleteAdminCategory(id);
+    setConfirmDeleteCatId(null);
+    if (error) {
+      setFeedback({ type: "error", text: error });
+      return;
+    }
+    setFeedback({ type: "success", text: "Catégorie supprimée." });
+    await loadWorkspaceData();
+    await invalidatePublicQueries();
+  }
+
+  function insertSnippet(snippet: string) {
+    const textarea = contentTextareaRef.current;
+    if (!textarea) {
+      setForm((prev) => ({ ...prev, content: `${prev.content}\n${snippet}` }));
+      return;
+    }
+    const start = textarea.selectionStart ?? form.content.length;
+    const end = textarea.selectionEnd ?? form.content.length;
+    const nextContent =
+      form.content.slice(0, start) +
+      (start > 0 && form.content[start - 1] !== "\n" ? "\n" : "") +
+      snippet +
+      form.content.slice(end);
+    setForm((prev) => ({ ...prev, content: nextContent }));
+    requestAnimationFrame(() => {
+      textarea.focus();
+    });
+  }
+
+  const publishedCount = useMemo(
+    () => articles.filter((a) => a.status === "published").length,
+    [articles],
+  );
+  const draftCount = articles.length - publishedCount;
+
+  const filteredArticles = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return articles.filter((a) => {
+      if (statusFilter !== "all" && a.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        a.title.toLowerCase().includes(q) ||
+        a.slug.toLowerCase().includes(q) ||
+        (a.category?.name ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [articles, searchTerm, statusFilter]);
+
+  const effectiveSlug = slugify(form.slug || form.title) || "mon-article";
+  const seoTitleText = `${form.title.trim() || "Titre de votre article"} — ${SITE_NAME}`;
+  const seoDescText =
+    form.excerpt.trim() ||
+    "Rédigez un extrait clair entre 120 et 160 caractères pour optimiser l'affichage dans Google et Bing.";
+  const originPreview =
+    typeof window !== "undefined" ? window.location.origin : "https://codeblog-magazine.example";
+  const seoCanonicalPreview = buildAbsoluteUrl(
+    originPreview,
+    `/article/${encodeURIComponent(effectiveSlug)}`,
+  );
+  const safeCoverPreview = sanitizeSafeUrl(form.cover_url);
+  const sanitizedPreviewHtml = useMemo(() => sanitizeArticleHtml(form.content), [form.content]);
+  const readingMinutesPreview = estimateReadingMinutes(form.content);
+
+  if (!authChecked) {
+    return (
+      <Page>
+        <div className="mx-auto max-w-md border border-border p-10 text-center">
+          <p className="text-sm text-muted-foreground">Vérification de la session auteur...</p>
+        </div>
+      </Page>
+    );
+  }
+
+  if (!session) {
+    return (
+      <Page>
+        <div className="mx-auto max-w-md border border-border bg-background p-8 sm:p-10">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+            Rédaction Codeblog
+          </p>
+          <h1 className="mt-2 font-serif text-4xl text-foreground">Espace auteur</h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Connectez-vous avec votre compte Supabase Auth pour rédiger, gérer les brouillons et
+            publier les articles du magazine.
+          </p>
+
+          <form onSubmit={handleLogin} className="mt-8 space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="admin-email">Adresse e-mail auteur</Label>
+              <Input
+                id="admin-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="auteur@codeblog.fr"
+                className="rounded-none"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="admin-password">Mot de passe</Label>
+              <Input
+                id="admin-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••••"
+                className="rounded-none"
+              />
+            </div>
+
+            {authError && (
+              <div
+                role="alert"
+                className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+              >
+                {authError}
+              </div>
+            )}
+
+            <Button type="submit" disabled={signingIn} className="w-full rounded-none">
+              {signingIn ? "Connexion en cours..." : "Se connecter à la rédaction"}
+            </Button>
+          </form>
+
+          <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">
+            Accès privé réservé à l'éditeur ({SITE_OWNER}). Cette page est exclue de l'indexation
+            des moteurs de recherche (<code>noindex</code>).
+          </p>
+        </div>
+      </Page>
+    );
+  }
+
+  return (
+    <Page>
+      <div className="flex flex-col gap-6 border-b border-border pb-8 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+            Administration éditoriale
+          </p>
+          <h1 className="mt-2 font-serif text-4xl text-foreground sm:text-5xl">
+            Studio de publication
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Connecté en tant que{" "}
+            <strong className="font-medium text-foreground">{session.user.email}</strong>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-5 border border-border px-4 py-2 text-xs tabular-nums">
+            <span>
+              <strong className="text-foreground">{publishedCount}</strong>{" "}
+              <span className="text-muted-foreground">publiés</span>
+            </span>
+            <span className="text-border">|</span>
+            <span>
+              <strong className="text-foreground">{draftCount}</strong>{" "}
+              <span className="text-muted-foreground">brouillons</span>
+            </span>
+            <span className="text-border">|</span>
+            <span>
+              <strong className="text-foreground">{categories.length}</strong>{" "}
+              <span className="text-muted-foreground">catégories</span>
+            </span>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void loadWorkspaceData()}
+            disabled={loadingData}
+            className="rounded-none"
+          >
+            <RefreshCw aria-hidden="true" className={loadingData ? "animate-spin" : ""} />
+            Actualiser
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void handleLogout()}
+            className="rounded-none"
+          >
+            <LogOut aria-hidden="true" />
+            Déconnexion
+          </Button>
+        </div>
+      </div>
+
+      {schemaStatus.missingTables && (
+        <div
+          role="region"
+          aria-label="Configuration de la base Supabase"
+          className="mt-8 border border-primary/40 bg-accent p-6"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex gap-3">
+              <Database aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+              <div>
+                <h2 className="font-serif text-xl text-foreground">
+                  Initialisation requise sur votre projet Supabase
+                </h2>
+                <p className="mt-1 text-sm text-foreground/80">
+                  {schemaStatus.message} Exécutez le fichier{" "}
+                  <code className="bg-background px-1.5 py-0.5 text-xs">
+                    backend/supabase/schema.sql
+                  </code>{" "}
+                  dans le SQL Editor de Supabase pour activer les tables, le stockage média et les
+                  règles RLS.
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowSqlHelp((v) => !v)}
+                className="rounded-none bg-background"
+              >
+                {showSqlHelp ? "Masquer le SQL" : "Afficher un aperçu SQL"}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => void loadWorkspaceData()}
+                className="rounded-none"
+              >
+                Revérifier
+              </Button>
+            </div>
+          </div>
+          {showSqlHelp && (
+            <pre className="mt-4 max-h-64 overflow-auto border border-border bg-background p-4 text-xs leading-relaxed text-foreground">
+              {SETUP_SQL_SNIPPET}
+            </pre>
+          )}
+        </div>
+      )}
+
+      {feedback && (
+        <div
+          role="status"
+          className={`mt-6 flex items-center justify-between border px-4 py-3 text-sm ${
+            feedback.type === "success"
+              ? "border-primary/40 bg-accent text-foreground"
+              : "border-destructive/40 bg-destructive/5 text-destructive"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {feedback.type === "success" && (
+              <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-primary" />
+            )}
+            <span>{feedback.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="text-xs underline opacity-75 hover:opacity-100"
+          >
+            Fermer
+          </button>
+        </div>
+      )}
+
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-border">
+        <div role="tablist" aria-label="Sections d'administration" className="flex gap-1">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "articles"}
+            onClick={() => setActiveTab("articles")}
+            className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+              activeTab === "articles"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <FileText aria-hidden="true" className="h-4 w-4" />
+            Articles ({articles.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "editor"}
+            onClick={() => setActiveTab("editor")}
+            className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+              activeTab === "editor"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Pencil aria-hidden="true" className="h-4 w-4" />
+            {form.id ? "Modifier l'article" : "Rédiger un article"}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "categories"}
+            onClick={() => setActiveTab("categories")}
+            className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+              activeTab === "categories"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <FolderPlus aria-hidden="true" className="h-4 w-4" />
+            Catégories ({categories.length})
+          </button>
+        </div>
+
+        <Button type="button" size="sm" onClick={startNewArticle} className="mb-2 rounded-none">
+          <Plus aria-hidden="true" />
+          Nouvel article
+        </Button>
+      </div>
+
+      {activeTab === "articles" && (
+        <section className="mt-8" aria-label="Liste des articles">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex border border-border">
+              {(
+                [
+                  { id: "all", label: `Tous (${articles.length})` },
+                  { id: "published", label: `Publiés (${publishedCount})` },
+                  { id: "draft", label: `Brouillons (${draftCount})` },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setStatusFilter(item.id)}
+                  className={`px-3.5 py-2 text-xs font-medium transition-colors ${
+                    statusFilter === item.id
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-background text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full sm:w-72">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Filtrer par titre ou slug..."
+                className="rounded-none pl-9"
+              />
+            </div>
+          </div>
+
+          {filteredArticles.length === 0 ? (
+            <div className="mt-8 border border-dashed border-border p-12 text-center">
+              <p className="font-serif text-2xl text-foreground">Aucun article trouvé</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {articles.length === 0
+                  ? "Commencez par rédiger votre premier article éditorial."
+                  : "Aucun article ne correspond à votre filtre actuel."}
+              </p>
+              <Button type="button" onClick={startNewArticle} className="mt-6 rounded-none">
+                <Plus aria-hidden="true" />
+                Créer un article
+              </Button>
+            </div>
+          ) : (
+            <div className="mt-6 divide-y divide-border border border-border">
+              {filteredArticles.map((article) => (
+                <article
+                  key={article.id}
+                  className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span
+                        className={`inline-block border px-2 py-0.5 font-semibold uppercase tracking-wider ${
+                          article.status === "published"
+                            ? "border-primary/40 bg-accent text-primary"
+                            : "border-border bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {article.status === "published" ? "Publié" : "Brouillon"}
+                      </span>
+                      {article.category && (
+                        <span className="text-muted-foreground">· {article.category.name}</span>
+                      )}
+                      {article.published_at && (
+                        <span className="text-muted-foreground">
+                          · {formatDate(article.published_at)}
+                        </span>
+                      )}
+                      <span className="text-muted-foreground">
+                        · {estimateReadingMinutes(article.content)} min
+                      </span>
+                    </div>
+                    <h2 className="mt-2 truncate font-serif text-xl text-foreground">
+                      {article.title}
+                    </h2>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      /article/{article.slug}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openArticleInEditor(article)}
+                      className="rounded-none"
+                    >
+                      <Pencil aria-hidden="true" />
+                      Modifier
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handleToggleStatus(article)}
+                      className="rounded-none"
+                    >
+                      {article.status === "published" ? "Dépublier" : "Publier"}
+                    </Button>
+                    {article.status === "published" && (
+                      <Link
+                        to="/article/$slug"
+                        params={{ slug: article.slug }}
+                        className="inline-flex h-8 items-center gap-1.5 border border-border px-3 text-xs font-medium hover:border-primary hover:text-primary"
+                      >
+                        <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+                        Voir
+                      </Link>
+                    )}
+
+                    {confirmDeleteId === article.id ? (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => void handleDeleteArticle(article.id)}
+                          className="rounded-none"
+                        >
+                          Confirmer
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="rounded-none"
+                        >
+                          Annuler
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setConfirmDeleteId(article.id)}
+                        aria-label={`Supprimer ${article.title}`}
+                        className="rounded-none text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeTab === "editor" && (
+        <section
+          className="mt-8 grid gap-10 lg:grid-cols-[1fr_340px]"
+          aria-label="Éditeur d'article"
+        >
+          <div className="space-y-6">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="art-title">Titre de l'article</Label>
+                <Input
+                  id="art-title"
+                  value={form.title}
+                  onChange={(e) => {
+                    const nextTitle = e.target.value;
+                    setForm((prev) => ({
+                      ...prev,
+                      title: nextTitle,
+                      slug: slugTouched ? prev.slug : slugify(nextTitle),
+                    }));
+                  }}
+                  placeholder="Ex. Comprendre le rendu serveur avec TanStack Start"
+                  className="rounded-none text-base"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="art-slug">Slug URL canonique</Label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSlugTouched(false);
+                      setForm((prev) => ({ ...prev, slug: slugify(prev.title) }));
+                    }}
+                    className="text-xs text-primary hover:underline"
+                  >
+                    Régénérer
+                  </button>
+                </div>
+                <Input
+                  id="art-slug"
+                  value={form.slug}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    setForm((prev) => ({ ...prev, slug: slugify(e.target.value) }));
+                  }}
+                  placeholder="comprendre-rendu-serveur"
+                  className="rounded-none font-mono text-sm"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="art-category">Catégorie</Label>
+                <select
+                  id="art-category"
+                  value={form.category_id}
+                  onChange={(e) => setForm((prev) => ({ ...prev, category_id: e.target.value }))}
+                  className="flex h-9 w-full border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  <option value="">Aucune catégorie</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="art-excerpt">Extrait / Meta description SEO</Label>
+                <span
+                  className={`text-xs tabular-nums ${
+                    form.excerpt.length >= 120 && form.excerpt.length <= 160
+                      ? "text-primary"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  {form.excerpt.length} / 160 car.
+                </span>
+              </div>
+              <Textarea
+                id="art-excerpt"
+                rows={3}
+                value={form.excerpt}
+                onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
+                placeholder="Résumé concis de l'article utilisé sur les cartes, Open Graph et Google (idéalement 120 à 160 caractères)."
+                className="rounded-none"
+              />
+            </div>
+
+            <div className="space-y-3 border border-border p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="art-cover-url">
+                  Image de couverture (Google Images &amp; Social)
+                </Label>
+                <div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                    className="hidden"
+                    onChange={(e) => void handleCoverFileChange(e.target.files?.[0])}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={uploadingCover}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="rounded-none"
+                  >
+                    <Upload aria-hidden="true" />
+                    {uploadingCover ? "Envoi..." : "Téléverser une image"}
+                  </Button>
+                </div>
+              </div>
+
+              <Input
+                id="art-cover-url"
+                type="url"
+                value={form.cover_url}
+                onChange={(e) => setForm((prev) => ({ ...prev, cover_url: e.target.value }))}
+                placeholder="https://.../cover.webp"
+                className="rounded-none"
+              />
+
+              <div className="space-y-1.5">
+                <Label htmlFor="art-cover-alt">Texte alternatif descriptif (attribut alt)</Label>
+                <Input
+                  id="art-cover-alt"
+                  value={form.cover_alt}
+                  onChange={(e) => setForm((prev) => ({ ...prev, cover_alt: e.target.value }))}
+                  placeholder="Décrivez précisément ce que montre l'image pour l'accessibilité et Google Images"
+                  className="rounded-none"
+                />
+              </div>
+
+              {safeCoverPreview ? (
+                <div className="mt-2 border border-border">
+                  <img
+                    src={safeCoverPreview}
+                    alt={form.cover_alt || "Aperçu de l'image de couverture"}
+                    className="aspect-[16/9] w-full object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <ImagePlus aria-hidden="true" className="h-4 w-4" />
+                  <span>
+                    En l'absence d'image personnalisée, l'image éditoriale Codeblog est utilisée
+                    pour Open Graph.
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="art-content">Contenu éditorial (HTML structuré)</Label>
+                <div className="flex border border-border">
+                  <button
+                    type="button"
+                    onClick={() => setEditorMode("write")}
+                    className={`px-3 py-1 text-xs font-medium ${
+                      editorMode === "write"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-background text-muted-foreground"
+                    }`}
+                  >
+                    Édition
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditorMode("preview")}
+                    className={`px-3 py-1 text-xs font-medium ${
+                      editorMode === "preview"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-background text-muted-foreground"
+                    }`}
+                  >
+                    Aperçu ({readingMinutesPreview} min)
+                  </button>
+                </div>
+              </div>
+
+              {editorMode === "write" ? (
+                <>
+                  <div className="flex flex-wrap gap-1.5 border border-border bg-muted/40 p-2">
+                    {[
+                      { label: "H2", snippet: "<h2>Sous-titre de section</h2>" },
+                      { label: "H3", snippet: "<h3>Sous-section</h3>" },
+                      { label: "Paragraphe", snippet: "<p>Votre paragraphe ici.</p>" },
+                      {
+                        label: "Citation",
+                        snippet: "<blockquote>Citation importante.</blockquote>",
+                      },
+                      {
+                        label: "Code",
+                        snippet: '<pre><code>const message = "Bonjour Codeblog";</code></pre>',
+                      },
+                      {
+                        label: "Liste",
+                        snippet: "<ul>\n  <li>Premier point</li>\n  <li>Deuxième point</li>\n</ul>",
+                      },
+                      {
+                        label: "Lien",
+                        snippet: '<a href="https://exemple.fr">Texte du lien</a>',
+                      },
+                    ].map((tool) => (
+                      <button
+                        key={tool.label}
+                        type="button"
+                        onClick={() => insertSnippet(tool.snippet)}
+                        className="border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+                      >
+                        + {tool.label}
+                      </button>
+                    ))}
+                  </div>
+                  <Textarea
+                    ref={contentTextareaRef}
+                    id="art-content"
+                    rows={16}
+                    value={form.content}
+                    onChange={(e) => setForm((prev) => ({ ...prev, content: e.target.value }))}
+                    className="rounded-none font-mono text-sm leading-relaxed"
+                  />
+                </>
+              ) : (
+                <div className="min-h-64 border border-border bg-background p-6">
+                  <div
+                    className="prose-article"
+                    dangerouslySetInnerHTML={{ __html: sanitizedPreviewHtml }}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          <aside className="space-y-6">
+            <div className="border border-border p-6">
+              <h2 className="font-serif text-xl text-foreground">Publication</h2>
+              <div className="mt-4 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="art-author">Auteur affiché</Label>
+                  <Input
+                    id="art-author"
+                    value={form.author_name}
+                    onChange={(e) => setForm((prev) => ({ ...prev, author_name: e.target.value }))}
+                    className="rounded-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="art-status">Statut</Label>
+                  <select
+                    id="art-status"
+                    value={form.status}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        status: e.target.value as ArticleStatus,
+                      }))
+                    }
+                    className="flex h-9 w-full border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    <option value="draft">Brouillon (non indexé)</option>
+                    <option value="published">Publié (public &amp; sitemap)</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-2 pt-2">
+                  <Button
+                    type="button"
+                    disabled={savingArticle}
+                    onClick={() => void handleSaveArticle("published")}
+                    className="w-full rounded-none"
+                  >
+                    {savingArticle ? "Enregistrement..." : "Publier maintenant"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={savingArticle}
+                    onClick={() => void handleSaveArticle("draft")}
+                    className="w-full rounded-none"
+                  >
+                    Enregistrer en brouillon
+                  </Button>
+                  {form.id && form.status === "published" && (
+                    <Link
+                      to="/article/$slug"
+                      params={{ slug: effectiveSlug }}
+                      className="inline-flex h-9 items-center justify-center border border-border text-xs font-medium hover:border-primary hover:text-primary"
+                    >
+                      Ouvrir l'article en ligne
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="border border-border bg-muted/20 p-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+                Aperçu Google SERP
+              </p>
+              <div className="mt-4 space-y-1 border border-border bg-background p-4">
+                <p className="truncate text-xs text-muted-foreground">{seoCanonicalPreview}</p>
+                <p className="line-clamp-2 text-base font-medium text-primary">{seoTitleText}</p>
+                <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+                  {seoDescText}
+                </p>
+              </div>
+              <ul className="mt-4 space-y-1.5 text-xs text-muted-foreground tabular-nums">
+                <li>
+                  Titre SEO : <strong>{seoTitleText.length}</strong> car. (recommandé : 30–65)
+                </li>
+                <li>
+                  Description : <strong>{form.excerpt.trim().length}</strong> car. (recommandé :
+                  120–160)
+                </li>
+                <li>
+                  Temps de lecture estimé : <strong>{readingMinutesPreview} min</strong>
+                </li>
+                <li>Données structurées : BlogPosting + BreadcrumbList auto</li>
+              </ul>
+            </div>
+          </aside>
+        </section>
+      )}
+
+      {activeTab === "categories" && (
+        <section className="mt-8 grid gap-10 md:grid-cols-[340px_1fr]" aria-label="Catégories">
+          <form onSubmit={handleCreateCategory} className="h-fit border border-border p-6">
+            <h2 className="font-serif text-2xl text-foreground">Nouvelle catégorie</h2>
+            <div className="mt-5 space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="cat-name">Nom de la catégorie</Label>
+                <Input
+                  id="cat-name"
+                  required
+                  value={newCategoryName}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setNewCategoryName(val);
+                    setNewCategorySlug(slugify(val));
+                  }}
+                  placeholder="Ex. Architecture Web"
+                  className="rounded-none"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cat-slug">Slug URL</Label>
+                <Input
+                  id="cat-slug"
+                  value={newCategorySlug}
+                  onChange={(e) => setNewCategorySlug(slugify(e.target.value))}
+                  placeholder="architecture-web"
+                  className="rounded-none font-mono text-sm"
+                />
+              </div>
+              <Button type="submit" disabled={creatingCategory} className="w-full rounded-none">
+                {creatingCategory ? "Création..." : "Créer la catégorie"}
+              </Button>
+            </div>
+          </form>
+
+          <div>
+            <h2 className="font-serif text-2xl text-foreground">Catégories existantes</h2>
+            {categories.length === 0 ? (
+              <p className="mt-4 text-sm text-muted-foreground">
+                Aucune catégorie créée pour le moment.
+              </p>
+            ) : (
+              <div className="mt-4 divide-y divide-border border border-border">
+                {categories.map((cat) => (
+                  <div key={cat.id} className="flex items-center justify-between gap-4 p-4">
+                    <div>
+                      <p className="font-serif text-lg text-foreground">{cat.name}</p>
+                      <p className="text-xs text-muted-foreground">/categorie/{cat.slug}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to="/categorie/$slug"
+                        params={{ slug: cat.slug }}
+                        className="border border-border px-3 py-1.5 text-xs font-medium hover:border-primary hover:text-primary"
+                      >
+                        Voir
+                      </Link>
+                      {confirmDeleteCatId === cat.id ? (
+                        <>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => void handleDeleteCategory(cat.id)}
+                            className="rounded-none"
+                          >
+                            Confirmer
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setConfirmDeleteCatId(null)}
+                            className="rounded-none"
+                          >
+                            Annuler
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setConfirmDeleteCatId(cat.id)}
+                          aria-label={`Supprimer la catégorie ${cat.name}`}
+                          className="rounded-none text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Trash2 aria-hidden="true" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+    </Page>
+  );
+}

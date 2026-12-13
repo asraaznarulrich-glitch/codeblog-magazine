@@ -1,0 +1,17 @@
+{
+  "name": "@codeblog/backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts",
+    "./supabase": "./src/supabase.ts",
+    "./articles": "./src/articles.ts",
+    "./admin": "./src/admin.ts",
+    "./seo-server": "./src/seo-server.ts",
+    "./sanitize": "./src/sanitize.ts",
+    "./error-page": "./src/error-page.ts",
+    "./editorial-references": "./src/editorial-references.ts"
+  }
+}

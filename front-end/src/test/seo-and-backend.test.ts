@@ -1,0 +1,170 @@
+import { describe, expect, it, vi } from "vitest";
+import { sanitizeArticleHtml, sanitizeSafeUrl } from "@backend/sanitize";
+import { slugify } from "@backend/articles";
+import { generateRobotsTxt, generateSitemapXml } from "@backend/seo-server";
+import { buildAbsoluteUrl } from "@backend/site-config";
+import { EDITORIAL_PILLARS, VERIFIED_WEB_RESOURCES } from "@backend/editorial-references";
+import {
+  buildBlogPostingJsonLd,
+  buildBreadcrumbJsonLd,
+  buildOrganizationJsonLd,
+  buildSeoHead,
+  buildWebsiteJsonLd,
+} from "@/lib/seo";
+
+vi.mock("@backend/articles", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@backend/articles")>();
+  return {
+    ...actual,
+    getPublishedSitemapData: vi.fn().mockResolvedValue({
+      categories: [{ id: "cat-1", name: "TypeScript", slug: "typescript" }],
+      articles: [
+        {
+          id: "art-1",
+          title: "Comprendre le rendu serveur SSR",
+          slug: "comprendre-rendu-serveur-ssr",
+          excerpt: "Guide technique complet sur le SSR avec TanStack Start.",
+          content: "<p>Contenu détaillé sur le rendu serveur et les performances web.</p>",
+          cover_url: "https://cdn.example.com/ssr-cover.jpg",
+          cover_alt: "Schéma du rendu serveur SSR",
+          author_name: "Aznar Ulrich",
+          status: "published",
+          published_at: "2026-12-01T10:00:00.000Z",
+          updated_at: "2026-12-05T14:30:00.000Z",
+          category: { id: "cat-1", name: "TypeScript", slug: "typescript" },
+        },
+      ],
+    }),
+  };
+});
+
+describe("Technical SEO, Structured Data & Backend Security", () => {
+  const origin = "https://codeblog.fr";
+
+  it("generates dynamic sitemap.xml with categories, published articles, and image tags without private pages", async () => {
+    const xml = await generateSitemapXml(origin);
+
+    expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+    expect(xml).toContain("<urlset");
+    expect(xml).toContain("<loc>https://codeblog.fr/</loc>");
+    expect(xml).toContain("<loc>https://codeblog.fr/categories</loc>");
+    expect(xml).toContain("<loc>https://codeblog.fr/categorie/typescript</loc>");
+    expect(xml).toContain("<loc>https://codeblog.fr/article/comprendre-rendu-serveur-ssr</loc>");
+    expect(xml).toContain("<lastmod>2026-12-05T14:30:00.000Z</lastmod>");
+    expect(xml).toContain("<image:loc>https://cdn.example.com/ssr-cover.jpg</image:loc>");
+    expect(xml).not.toContain("/admin");
+    expect(xml).not.toContain("/recherche");
+  });
+
+  it("generates robots.txt allowing search bots, disallowing private paths, and linking sitemap.xml", () => {
+    const robots = generateRobotsTxt(origin);
+
+    expect(robots).toContain("User-agent: Googlebot");
+    expect(robots).toContain("User-agent: Bingbot");
+    expect(robots).toContain("Disallow: /admin");
+    expect(robots).toContain("Disallow: /recherche");
+    expect(robots).toContain("Sitemap: https://codeblog.fr/sitemap.xml");
+  });
+
+  it("builds unique absolute canonical URLs and complete Open Graph / Twitter metadata", () => {
+    const head = buildSeoHead({
+      title: "Guide TypeScript",
+      description: "Bonnes pratiques TypeScript strict.",
+      path: "/article/guide-typescript/",
+      origin,
+      type: "article",
+      publishedTime: "2026-12-01T10:00:00.000Z",
+      author: "Aznar Ulrich",
+      section: "TypeScript",
+    });
+
+    expect(head.links).toEqual([
+      { rel: "canonical", href: "https://codeblog.fr/article/guide-typescript" },
+    ]);
+    expect(head.meta).toEqual(
+      expect.arrayContaining([
+        { title: "Guide TypeScript — Codeblog" },
+        { name: "description", content: "Bonnes pratiques TypeScript strict." },
+        { property: "og:url", content: "https://codeblog.fr/article/guide-typescript" },
+        { property: "og:image", content: "https://codeblog.fr/og-default.jpg" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { property: "article:published_time", content: "2026-12-01T10:00:00.000Z" },
+      ]),
+    );
+  });
+
+  it("sets noindex, nofollow and omits canonical link on private/search pages", () => {
+    const head = buildSeoHead({
+      title: "Administration",
+      description: "Espace privé.",
+      path: "/admin",
+      origin,
+      noindex: true,
+    });
+
+    expect(head.links).toEqual([]);
+    expect(head.meta).toEqual(
+      expect.arrayContaining([{ name: "robots", content: "noindex, nofollow" }]),
+    );
+  });
+
+  it("builds valid Schema.org JSON-LD for WebSite, Organization, BlogPosting, and BreadcrumbList", () => {
+    const website = buildWebsiteJsonLd(origin);
+    const org = buildOrganizationJsonLd(origin);
+    const breadcrumb = buildBreadcrumbJsonLd(origin, [
+      { name: "Accueil", path: "/" },
+      { name: "Catégories", path: "/categories" },
+    ]);
+    const post = buildBlogPostingJsonLd(origin, {
+      id: "art-1",
+      title: "Architecture Web",
+      slug: "architecture-web",
+      excerpt: "Principes d'architecture web.",
+      content: "<p>Un article technique complet.</p>",
+      cover_url: null,
+      cover_alt: null,
+      author_name: "Aznar Ulrich",
+      published_at: "2026-12-01T10:00:00.000Z",
+      updated_at: "2026-12-02T10:00:00.000Z",
+      category: { id: "cat-1", name: "Web", slug: "web" },
+    });
+
+    expect(website["@type"]).toBe("WebSite");
+    expect(org["@type"]).toBe("Organization");
+    expect(breadcrumb["@type"]).toBe("BreadcrumbList");
+    expect(post["@type"]).toBe("BlogPosting");
+    expect(post["url"]).toBe(buildAbsoluteUrl(origin, "/article/architecture-web"));
+    expect(post["isAccessibleForFree"]).toBe(true);
+  });
+
+  it("sanitizes unsafe HTML/URLs and normalizes French slugs", () => {
+    const dirtyHtml =
+      '<p onclick="alert(1)">Texte</p><script>steal()</script><a href="javascript:alert(1)">Bad</a><a href="https://codeblog.fr">Good</a>';
+    const cleanHtml = sanitizeArticleHtml(dirtyHtml);
+
+    expect(cleanHtml).not.toContain("<script");
+    expect(cleanHtml).not.toContain("onclick");
+    expect(cleanHtml).not.toContain("javascript:");
+    expect(cleanHtml).toContain('href="https://codeblog.fr"');
+
+    expect(sanitizeSafeUrl("javascript:alert(1)")).toBe("");
+    expect(sanitizeSafeUrl("https://codeblog.fr/image.webp")).toBe(
+      "https://codeblog.fr/image.webp",
+    );
+    expect(slugify("Éditorial & Architecture Web 2026 !")).toBe("editorial-architecture-web-2026");
+  });
+
+  it("provides verified HTTPS web and developer network resources with French descriptions", () => {
+    expect(EDITORIAL_PILLARS.length).toBeGreaterThanOrEqual(4);
+    for (const pillar of EDITORIAL_PILLARS) {
+      expect(pillar.title.trim().length).toBeGreaterThan(5);
+      expect(pillar.description.trim().length).toBeGreaterThan(40);
+    }
+
+    expect(VERIFIED_WEB_RESOURCES.length).toBeGreaterThanOrEqual(10);
+    for (const res of VERIFIED_WEB_RESOURCES) {
+      expect(res.url.startsWith("https://")).toBe(true);
+      expect(res.description.trim().length).toBeGreaterThan(30);
+    }
+  });
+});
