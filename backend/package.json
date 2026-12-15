@@ -12,6 +12,7 @@
     "./seo-server": "./src/seo-server.ts",
     "./sanitize": "./src/sanitize.ts",
     "./error-page": "./src/error-page.ts",
-    "./editorial-references": "./src/editorial-references.ts"
+    "./editorial-references": "./src/editorial-references.ts",
+    "./reviews": "./src/reviews.ts"
   }
 }

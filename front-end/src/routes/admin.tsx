@@ -2,39 +2,61 @@ import type { Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  Check,
   CheckCircle2,
+  Copy,
   Database,
   Eye,
   FileText,
   FolderPlus,
   ImagePlus,
+  Link2,
   LogOut,
+  MessageSquare,
+  Paperclip,
   Pencil,
   Plus,
   RefreshCw,
   Search,
+  Star,
   Trash2,
   Upload,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
+  addAttachmentUrl,
   checkSupabaseSchemaStatus,
   createAdminCategory,
   deleteAdminArticle,
   deleteAdminCategory,
+  deleteAdminReview,
+  deleteArticleAttachment,
   getAdminSession,
   listAdminArticles,
   listAdminCategories,
+  listAdminReviews,
+  listArticleAttachments,
   onAdminAuthChange,
+  replyAdminReview,
   saveAdminArticle,
   signInAdmin,
   signOutAdmin,
+  uploadArticleAttachment,
   uploadBlogMedia,
   type AdminArticle,
+  type AdminReview,
   type ArticleStatus,
+  type AttachmentFileType,
   type SchemaStatus,
 } from "@backend/admin";
-import { estimateReadingMinutes, formatDate, slugify, type Category } from "@backend/articles";
+import {
+  estimateReadingMinutes,
+  formatDate,
+  formatFileSize,
+  slugify,
+  type ArticleAttachment,
+  type Category,
+} from "@backend/articles";
 import { sanitizeArticleHtml, sanitizeSafeUrl } from "@backend/sanitize";
 import { Page } from "@/components/blog/Layout";
 import { Button } from "@/components/ui/button";
@@ -57,7 +79,7 @@ export const Route = createFileRoute("/admin")({
   component: AdminPage,
 });
 
-type AdminTab = "articles" | "editor" | "categories";
+type AdminTab = "articles" | "editor" | "categories" | "reviews";
 type StatusFilter = "all" | "published" | "draft";
 
 type EditorFormState = {
@@ -105,7 +127,7 @@ function toEditorState(article: AdminArticle): EditorFormState {
   };
 }
 
-const SETUP_SQL_SNIPPET = `-- Exécutez backend/supabase/schema.sql dans votre Supabase SQL Editor
+const SETUP_SQL_SNIPPET = `-- Schéma complet Codeblog Magazine (backend/supabase/schema.sql)
 create extension if not exists pgcrypto;
 
 create table if not exists public.categories (
@@ -130,7 +152,113 @@ create table if not exists public.articles (
   published_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
-);`;
+);
+
+create index if not exists idx_articles_status_published_at
+  on public.articles (status, published_at desc);
+
+create index if not exists idx_articles_category_id
+  on public.articles (category_id);
+
+create or replace function public.set_updated_at()
+returns trigger as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists trg_articles_updated_at on public.articles;
+create trigger trg_articles_updated_at
+  before update on public.articles
+  for each row execute function public.set_updated_at();
+
+create table if not exists public.article_attachments (
+  id uuid primary key default gen_random_uuid(),
+  article_id uuid not null references public.articles(id) on delete cascade,
+  title text not null,
+  file_url text not null,
+  file_type text not null check (file_type in ('pdf', 'audio', 'video', 'image', 'archive', 'other')),
+  mime_type text,
+  size_bytes bigint,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_attachments_article_id
+  on public.article_attachments (article_id, created_at asc);
+
+create table if not exists public.article_reviews (
+  id uuid primary key default gen_random_uuid(),
+  article_id uuid not null references public.articles(id) on delete cascade,
+  author_first_name text not null check (char_length(trim(author_first_name)) between 1 and 80),
+  gmail text not null check (gmail ~* '^[a-z0-9._%+-]+@gmail\\.com$'),
+  rating smallint not null check (rating between 1 and 5),
+  body text,
+  audio_url text,
+  audio_duration_seconds integer check (audio_duration_seconds is null or audio_duration_seconds between 10 and 300),
+  author_reply text,
+  replied_at timestamptz,
+  created_at timestamptz not null default now(),
+  constraint chk_review_body_or_audio check (
+    (body is not null and char_length(trim(body)) > 0) or audio_url is not null
+  )
+);
+
+create index if not exists idx_reviews_article_id
+  on public.article_reviews (article_id, created_at desc);
+
+create or replace view public.public_article_reviews as
+  select id, article_id, author_first_name, rating, body, audio_url,
+         audio_duration_seconds, author_reply, replied_at, created_at
+  from public.article_reviews;
+
+grant select on public.public_article_reviews to anon, authenticated;
+
+alter table public.categories enable row level security;
+alter table public.articles enable row level security;
+alter table public.article_attachments enable row level security;
+alter table public.article_reviews enable row level security;
+
+drop policy if exists "Lecture publique categories" on public.categories;
+create policy "Lecture publique categories" on public.categories for select using (true);
+
+drop policy if exists "Lecture publique articles publies" on public.articles;
+create policy "Lecture publique articles publies" on public.articles for select using (status = 'published');
+
+drop policy if exists "Lecture publique pieces jointes" on public.article_attachments;
+create policy "Lecture publique pieces jointes" on public.article_attachments for select
+  using (exists (select 1 from public.articles a where a.id = article_id and a.status = 'published'));
+
+drop policy if exists "Publication avis lecteur" on public.article_reviews;
+create policy "Publication avis lecteur" on public.article_reviews for insert to anon, authenticated
+  with check (exists (select 1 from public.articles a where a.id = article_id and a.status = 'published'));
+
+drop policy if exists "Gestion auteur categories" on public.categories;
+create policy "Gestion auteur categories" on public.categories for all to authenticated using (true) with check (true);
+
+drop policy if exists "Gestion auteur articles" on public.articles;
+create policy "Gestion auteur articles" on public.articles for all to authenticated using (true) with check (true);
+
+drop policy if exists "Gestion auteur pieces jointes" on public.article_attachments;
+create policy "Gestion auteur pieces jointes" on public.article_attachments for all to authenticated using (true) with check (true);
+
+drop policy if exists "Gestion auteur avis" on public.article_reviews;
+create policy "Gestion auteur avis" on public.article_reviews for all to authenticated using (true) with check (true);
+
+insert into storage.buckets (id, name, public) values ('blog-media', 'blog-media', true) on conflict (id) do nothing;
+
+drop policy if exists "Lecture publique blog-media" on storage.objects;
+create policy "Lecture publique blog-media" on storage.objects for select using (bucket_id = 'blog-media');
+
+drop policy if exists "Upload auteur blog-media" on storage.objects;
+create policy "Upload auteur blog-media" on storage.objects for insert to authenticated with check (bucket_id = 'blog-media');
+
+drop policy if exists "Upload avis vocaux blog-media" on storage.objects;
+create policy "Upload avis vocaux blog-media" on storage.objects for insert to anon, authenticated
+  with check (bucket_id = 'blog-media' and name like 'reviews/%');
+
+drop policy if exists "Suppression auteur blog-media" on storage.objects;
+create policy "Suppression auteur blog-media" on storage.objects for delete to authenticated using (bucket_id = 'blog-media');`;
 
 function AdminPage() {
   const queryClient = useQueryClient();
@@ -147,9 +275,11 @@ function AdminPage() {
     missingTables: false,
   });
   const [showSqlHelp, setShowSqlHelp] = useState(false);
+  const [copiedSql, setCopiedSql] = useState(false);
 
   const [articles, setArticles] = useState<AdminArticle[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [loadingData, setLoadingData] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null,
@@ -160,6 +290,7 @@ function AdminPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmDeleteCatId, setConfirmDeleteCatId] = useState<string | null>(null);
+  const [confirmDeleteReviewId, setConfirmDeleteReviewId] = useState<string | null>(null);
 
   const [form, setForm] = useState<EditorFormState>(createEmptyEditor);
   const [slugTouched, setSlugTouched] = useState(false);
@@ -167,12 +298,23 @@ function AdminPage() {
   const [savingArticle, setSavingArticle] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
 
+  const [attachments, setAttachments] = useState<ArticleAttachment[]>([]);
+  const [uploadingAttachment, setUploadingAttachment] = useState(false);
+  const [attachmentTitle, setAttachmentTitle] = useState("");
+  const [attachmentUrl, setAttachmentUrl] = useState("");
+  const [attachmentType, setAttachmentType] = useState<AttachmentFileType>("pdf");
+  const [addingAttachmentUrl, setAddingAttachmentUrl] = useState(false);
+
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [savingReplyId, setSavingReplyId] = useState<string | null>(null);
+
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategorySlug, setNewCategorySlug] = useState("");
   const [creatingCategory, setCreatingCategory] = useState(false);
 
   const contentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const attachmentInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadWorkspaceData = useCallback(async () => {
     setLoadingData(true);
@@ -180,9 +322,10 @@ function AdminPage() {
     setSchemaStatus(schema);
 
     if (!schema.missingTables) {
-      const [articlesRes, categoriesRes] = await Promise.all([
+      const [articlesRes, categoriesRes, reviewsRes] = await Promise.all([
         listAdminArticles(),
         listAdminCategories(),
+        listAdminReviews(),
       ]);
       if (articlesRes.error) {
         setFeedback({ type: "error", text: articlesRes.error });
@@ -192,9 +335,22 @@ function AdminPage() {
       if (!categoriesRes.error) {
         setCategories(categoriesRes.categories);
       }
+      if (!reviewsRes.error) {
+        setReviews(reviewsRes.reviews);
+        setReplyDrafts((prev) => {
+          const next = { ...prev };
+          for (const rev of reviewsRes.reviews) {
+            if (next[rev.id] === undefined) {
+              next[rev.id] = rev.author_reply ?? "";
+            }
+          }
+          return next;
+        });
+      }
     } else {
       setArticles([]);
       setCategories([]);
+      setReviews([]);
     }
     setLoadingData(false);
   }, []);
@@ -242,11 +398,14 @@ function AdminPage() {
     await signOutAdmin();
     setArticles([]);
     setCategories([]);
+    setReviews([]);
+    setAttachments([]);
     setFeedback(null);
   }
 
   function startNewArticle() {
     setForm(createEmptyEditor());
+    setAttachments([]);
     setSlugTouched(false);
     setEditorMode("write");
     setFeedback(null);
@@ -259,6 +418,11 @@ function AdminPage() {
     setEditorMode("write");
     setFeedback(null);
     setActiveTab("editor");
+    void listArticleAttachments(article.id).then((res) => {
+      if (!res.error) {
+        setAttachments(res.attachments);
+      }
+    });
   }
 
   async function invalidatePublicQueries() {
@@ -267,6 +431,22 @@ function AdminPage() {
     await queryClient.invalidateQueries({ queryKey: ["categories"] });
     await queryClient.invalidateQueries({ queryKey: ["category-articles"] });
     await queryClient.invalidateQueries({ queryKey: ["search"] });
+    await queryClient.invalidateQueries({ queryKey: ["article-attachments"] });
+    await queryClient.invalidateQueries({ queryKey: ["article-reviews"] });
+  }
+
+  async function handleCopySql() {
+    try {
+      await navigator.clipboard.writeText(SETUP_SQL_SNIPPET);
+      setCopiedSql(true);
+      setTimeout(() => setCopiedSql(false), 2500);
+    } catch {
+      setShowSqlHelp(true);
+      setFeedback({
+        type: "error",
+        text: "Copie automatique bloquée : sélectionnez le SQL affiché ci-dessous.",
+      });
+    }
   }
 
   async function handleSaveArticle(targetStatus?: ArticleStatus) {
@@ -303,11 +483,15 @@ function AdminPage() {
       published_at: article.published_at,
     }));
     setSlugTouched(true);
+    const attRes = await listArticleAttachments(article.id);
+    if (!attRes.error) {
+      setAttachments(attRes.attachments);
+    }
     setFeedback({
       type: "success",
       text:
         article.status === "published"
-          ? `Article « ${article.title} » publié et ajouté au sitemap.`
+          ? `Article « ${article.title} » publié et ajouté au sitemap & RSS.`
           : `Brouillon « ${article.title} » enregistré.`,
     });
     await loadWorkspaceData();
@@ -408,6 +592,92 @@ function AdminPage() {
     }
     setFeedback({ type: "success", text: "Catégorie supprimée." });
     await loadWorkspaceData();
+    await invalidatePublicQueries();
+  }
+
+  async function handleUploadAttachment(file: File | undefined) {
+    if (!file || !form.id) return;
+    setFeedback(null);
+    setUploadingAttachment(true);
+    const { attachment, error } = await uploadArticleAttachment(
+      form.id,
+      file,
+      attachmentTitle.trim() || undefined,
+    );
+    setUploadingAttachment(false);
+    if (error || !attachment) {
+      setFeedback({ type: "error", text: error ?? "Échec du téléversement du fichier." });
+      return;
+    }
+    setAttachments((prev) => [...prev, attachment]);
+    setAttachmentTitle("");
+    setFeedback({ type: "success", text: `Fichier « ${attachment.title} » ajouté à l'article.` });
+    await invalidatePublicQueries();
+  }
+
+  async function handleAddAttachmentByUrl(e: FormEvent) {
+    e.preventDefault();
+    if (!form.id) return;
+    setFeedback(null);
+    setAddingAttachmentUrl(true);
+    const { attachment, error } = await addAttachmentUrl(
+      form.id,
+      attachmentTitle,
+      attachmentUrl,
+      attachmentType,
+    );
+    setAddingAttachmentUrl(false);
+    if (error || !attachment) {
+      setFeedback({ type: "error", text: error ?? "Impossible d'ajouter ce lien de fichier." });
+      return;
+    }
+    setAttachments((prev) => [...prev, attachment]);
+    setAttachmentTitle("");
+    setAttachmentUrl("");
+    setFeedback({ type: "success", text: `Ressource « ${attachment.title} » ajoutée.` });
+    await invalidatePublicQueries();
+  }
+
+  async function handleDeleteAttachment(id: string) {
+    setFeedback(null);
+    const { error } = await deleteArticleAttachment(id);
+    if (error) {
+      setFeedback({ type: "error", text: error });
+      return;
+    }
+    setAttachments((prev) => prev.filter((item) => item.id !== id));
+    setFeedback({ type: "success", text: "Pièce jointe supprimée." });
+    await invalidatePublicQueries();
+  }
+
+  async function handleSaveReply(reviewId: string) {
+    setFeedback(null);
+    setSavingReplyId(reviewId);
+    const draft = replyDrafts[reviewId] ?? "";
+    const { error } = await replyAdminReview(reviewId, draft);
+    setSavingReplyId(null);
+    if (error) {
+      setFeedback({ type: "error", text: error });
+      return;
+    }
+    setFeedback({
+      type: "success",
+      text: draft.trim() ? "Réponse publiée sous l'avis." : "Réponse retirée.",
+    });
+    await loadWorkspaceData();
+    await invalidatePublicQueries();
+  }
+
+  async function handleDeleteReview(reviewId: string) {
+    setFeedback(null);
+    const { error } = await deleteAdminReview(reviewId);
+    setConfirmDeleteReviewId(null);
+    if (error) {
+      setFeedback({ type: "error", text: error });
+      return;
+    }
+    setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+    setFeedback({ type: "success", text: "Avis supprimé." });
     await invalidatePublicQueries();
   }
 
@@ -621,7 +891,26 @@ function AdminPage() {
                 </p>
               </div>
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleCopySql()}
+                className="rounded-none bg-background"
+              >
+                {copiedSql ? (
+                  <>
+                    <Check aria-hidden="true" className="text-primary" />
+                    Copié !
+                  </>
+                ) : (
+                  <>
+                    <Copy aria-hidden="true" />
+                    Copier le script SQL
+                  </>
+                )}
+              </Button>
               <Button
                 type="button"
                 variant="outline"
@@ -629,7 +918,7 @@ function AdminPage() {
                 onClick={() => setShowSqlHelp((v) => !v)}
                 className="rounded-none bg-background"
               >
-                {showSqlHelp ? "Masquer le SQL" : "Afficher un aperçu SQL"}
+                {showSqlHelp ? "Masquer le SQL" : "Afficher le SQL"}
               </Button>
               <Button
                 type="button"
@@ -717,6 +1006,20 @@ function AdminPage() {
           >
             <FolderPlus aria-hidden="true" className="h-4 w-4" />
             Catégories ({categories.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "reviews"}
+            onClick={() => setActiveTab("reviews")}
+            className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+              activeTab === "reviews"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <MessageSquare aria-hidden="true" className="h-4 w-4" />
+            Avis ({reviews.length})
           </button>
         </div>
 
@@ -1129,6 +1432,122 @@ function AdminPage() {
                 </div>
               )}
             </div>
+
+            <div className="space-y-4 border border-border p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Paperclip aria-hidden="true" className="h-4 w-4 text-primary" />
+                  <h2 className="font-serif text-xl text-foreground">
+                    Fichiers &amp; pièces jointes
+                  </h2>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  PDF, audio, vidéo, images ou archives (max 25 Mo)
+                </span>
+              </div>
+
+              {!form.id ? (
+                <p className="border border-dashed border-border bg-muted/20 p-4 text-xs text-muted-foreground">
+                  Enregistrez d'abord l'article (brouillon ou publié) pour y joindre des fichiers
+                  téléchargeables ou des liens médias.
+                </p>
+              ) : (
+                <>
+                  <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+                    <Input
+                      value={attachmentTitle}
+                      onChange={(e) => setAttachmentTitle(e.target.value)}
+                      placeholder="Titre affiché (optionnel pour l'envoi de fichier)"
+                      className="rounded-none"
+                    />
+                    <div>
+                      <input
+                        ref={attachmentInputRef}
+                        type="file"
+                        className="hidden"
+                        onChange={(e) => void handleUploadAttachment(e.target.files?.[0])}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={uploadingAttachment}
+                        onClick={() => attachmentInputRef.current?.click()}
+                        className="w-full rounded-none"
+                      >
+                        <Upload aria-hidden="true" />
+                        {uploadingAttachment ? "Envoi..." : "Envoyer un fichier"}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <form
+                    onSubmit={handleAddAttachmentByUrl}
+                    className="grid gap-2 border-t border-border pt-4 sm:grid-cols-[1fr_130px_auto]"
+                  >
+                    <Input
+                      type="url"
+                      value={attachmentUrl}
+                      onChange={(e) => setAttachmentUrl(e.target.value)}
+                      placeholder="Ou coller une URL externe (https://...)"
+                      className="rounded-none"
+                    />
+                    <select
+                      aria-label="Type de fichier"
+                      value={attachmentType}
+                      onChange={(e) => setAttachmentType(e.target.value as AttachmentFileType)}
+                      className="flex h-9 w-full border border-input bg-background px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      <option value="pdf">PDF</option>
+                      <option value="audio">Audio</option>
+                      <option value="video">Vidéo</option>
+                      <option value="image">Image</option>
+                      <option value="archive">Archive / Code</option>
+                      <option value="other">Autre</option>
+                    </select>
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      disabled={addingAttachmentUrl || !attachmentUrl.trim()}
+                      className="rounded-none"
+                    >
+                      <Link2 aria-hidden="true" />
+                      {addingAttachmentUrl ? "Ajout..." : "Ajouter le lien"}
+                    </Button>
+                  </form>
+
+                  {attachments.length > 0 && (
+                    <ul className="divide-y divide-border border border-border">
+                      {attachments.map((att) => (
+                        <li
+                          key={att.id}
+                          className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-foreground">{att.title}</p>
+                            <p className="text-xs text-muted-foreground uppercase">
+                              {att.file_type}
+                              {formatFileSize(att.size_bytes)
+                                ? ` · ${formatFileSize(att.size_bytes)}`
+                                : ""}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => void handleDeleteAttachment(att.id)}
+                            aria-label={`Supprimer ${att.title}`}
+                            className="rounded-none text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           <aside className="space-y-6">
@@ -1320,6 +1739,167 @@ function AdminPage() {
               </div>
             )}
           </div>
+        </section>
+      )}
+      {activeTab === "reviews" && (
+        <section className="mt-8" aria-label="Modération des avis lecteurs">
+          <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-border pb-4">
+            <div>
+              <h2 className="font-serif text-2xl text-foreground">Avis et messages vocaux</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Les adresses Gmail des lecteurs sont visibles uniquement ici et ne sont jamais
+                publiées sur le site.
+              </p>
+            </div>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {reviews.length} {reviews.length <= 1 ? "avis enregistré" : "avis enregistrés"}
+            </span>
+          </div>
+
+          {reviews.length === 0 ? (
+            <div className="mt-8 border border-dashed border-border p-12 text-center">
+              <p className="font-serif text-2xl text-foreground">
+                Aucun avis lecteur pour le moment
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Les avis écrits et vocaux déposés sous vos articles apparaîtront ici pour réponse et
+                modération.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-6 space-y-5">
+              {reviews.map((review) => {
+                const safeAudio = review.audio_url ? sanitizeSafeUrl(review.audio_url) : "";
+                return (
+                  <article key={review.id} className="border border-border bg-background p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2 text-sm">
+                          <span className="font-semibold text-foreground">
+                            {review.author_first_name}
+                          </span>
+                          <span className="border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs text-muted-foreground">
+                            {review.gmail}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            · {formatDate(review.created_at)}
+                          </span>
+                        </div>
+                        {review.article && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Sur l'article :{" "}
+                            <Link
+                              to="/article/$slug"
+                              params={{ slug: review.article.slug }}
+                              className="text-primary hover:underline"
+                            >
+                              {review.article.title}
+                            </Link>
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="flex items-center gap-0.5"
+                          aria-label={`Note : ${review.rating} sur 5`}
+                        >
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              aria-hidden="true"
+                              className={`h-4 w-4 ${
+                                star <= review.rating ? "fill-primary text-primary" : "text-border"
+                              }`}
+                            />
+                          ))}
+                        </div>
+
+                        {confirmDeleteReviewId === review.id ? (
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => void handleDeleteReview(review.id)}
+                              className="rounded-none"
+                            >
+                              Confirmer
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setConfirmDeleteReviewId(null)}
+                              className="rounded-none"
+                            >
+                              Annuler
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setConfirmDeleteReviewId(review.id)}
+                            aria-label={`Supprimer l'avis de ${review.author_first_name}`}
+                            className="rounded-none text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {review.body && (
+                      <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
+                        {review.body}
+                      </p>
+                    )}
+
+                    {safeAudio && (
+                      <div className="mt-4 border border-border bg-muted/20 p-3">
+                        <audio controls preload="metadata" src={safeAudio} className="w-full" />
+                      </div>
+                    )}
+
+                    <div className="mt-5 border-t border-border pt-4">
+                      <Label
+                        htmlFor={`reply-${review.id}`}
+                        className="text-xs uppercase tracking-wider"
+                      >
+                        Réponse de l'auteur ({SITE_OWNER})
+                      </Label>
+                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                        <Textarea
+                          id={`reply-${review.id}`}
+                          rows={2}
+                          value={replyDrafts[review.id] ?? ""}
+                          onChange={(e) =>
+                            setReplyDrafts((prev) => ({
+                              ...prev,
+                              [review.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Écrire une réponse publique à ce lecteur..."
+                          className="rounded-none text-sm"
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={savingReplyId === review.id}
+                          onClick={() => void handleSaveReply(review.id)}
+                          className="shrink-0 rounded-none sm:self-end"
+                        >
+                          {savingReplyId === review.id ? "Envoi..." : "Enregistrer la réponse"}
+                        </Button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
     </Page>

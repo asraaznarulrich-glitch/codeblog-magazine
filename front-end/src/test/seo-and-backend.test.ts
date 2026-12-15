@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { sanitizeArticleHtml, sanitizeSafeUrl } from "@backend/sanitize";
-import { slugify } from "@backend/articles";
-import { generateRobotsTxt, generateSitemapXml } from "@backend/seo-server";
+import { formatFileSize, isGmail, slugify } from "@backend/articles";
+import { generateRobotsTxt, generateRssXml, generateSitemapXml } from "@backend/seo-server";
 import { buildAbsoluteUrl } from "@backend/site-config";
 import { EDITORIAL_PILLARS, VERIFIED_WEB_RESOURCES } from "@backend/editorial-references";
 import {
@@ -166,5 +166,32 @@ describe("Technical SEO, Structured Data & Backend Security", () => {
       expect(res.url.startsWith("https://")).toBe(true);
       expect(res.description.trim().length).toBeGreaterThan(30);
     }
+  });
+
+  it("generates a valid RSS 2.0 feed for published articles", async () => {
+    const rss = await generateRssXml(origin);
+
+    expect(rss).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+    expect(rss).toContain('<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">');
+    expect(rss).toContain("<channel>");
+    expect(rss).toContain('<atom:link href="https://codeblog.fr/rss.xml" rel="self"');
+    expect(rss).toContain("<item>");
+    expect(rss).toContain("<title>Comprendre le rendu serveur SSR</title>");
+    expect(rss).toContain("<link>https://codeblog.fr/article/comprendre-rendu-serveur-ssr</link>");
+    expect(rss).toContain(
+      '<guid isPermaLink="true">https://codeblog.fr/article/comprendre-rendu-serveur-ssr</guid>',
+    );
+  });
+
+  it("validates Gmail addresses and formats attachment file sizes", () => {
+    expect(isGmail("lecteur@gmail.com")).toBe(true);
+    expect(isGmail("Prenom.Nom+code@Gmail.com")).toBe(true);
+    expect(isGmail("utilisateur@yahoo.fr")).toBe(false);
+    expect(isGmail("invalid-email")).toBe(false);
+
+    expect(formatFileSize(512)).toBe("512 o");
+    expect(formatFileSize(2048)).toBe("2 Ko");
+    expect(formatFileSize(2.5 * 1024 * 1024)).toBe("2.5 Mo");
+    expect(formatFileSize(null)).toBe("");
   });
 });

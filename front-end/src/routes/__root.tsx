@@ -111,6 +111,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
         { rel: "apple-touch-icon", href: "/favicon.svg" },
         { rel: "manifest", href: "/site.webmanifest" },
+        {
+          rel: "alternate",
+          type: "application/rss+xml",
+          title: "Codeblog — Flux RSS",
+          href: "/rss.xml",
+        },
       ],
     };
   },

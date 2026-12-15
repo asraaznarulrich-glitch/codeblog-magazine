@@ -7,6 +7,7 @@ import { defineConfig } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig(({ command }) => ({
+  root: __dirname,
   server: {
     host: "0.0.0.0",
     port: 3000,
@@ -28,7 +29,7 @@ export default defineConfig(({ command }) => ({
   },
   plugins: [
     tailwindcss(),
-    tsConfigPaths({ projects: ["./tsconfig.json"] }),
+    tsConfigPaths({ projects: [path.resolve(__dirname, "tsconfig.json")] }),
     tanstackStart({
       server: { entry: "server" },
     }),

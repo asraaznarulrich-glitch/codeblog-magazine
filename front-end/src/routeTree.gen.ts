@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CategoriesRouteImport } from './routes/categories'
 import { Route as ConditionsRouteImport } from './routes/conditions'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
@@ -17,12 +18,19 @@ import { Route as DroitsAuteurRouteImport } from './routes/droits-auteur'
 import { Route as NonResponsabiliteRouteImport } from './routes/non-responsabilite'
 import { Route as PartenariatsRouteImport } from './routes/partenariats'
 import { Route as RechercheRouteImport } from './routes/recherche'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ArticleSlugRouteImport } from './routes/article/$slug'
 import { Route as CategorieSlugRouteImport } from './routes/categorie/$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CategoriesRoute = CategoriesRouteImport.update({
@@ -60,6 +68,16 @@ const RechercheRoute = RechercheRouteImport.update({
   path: '/recherche',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArticleSlugRoute = ArticleSlugRouteImport.update({
   id: '/article/$slug',
   path: '/article/$slug',
@@ -73,6 +91,7 @@ const CategorieSlugRoute = CategorieSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/categories': typeof CategoriesRoute
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
@@ -80,11 +99,14 @@ export interface FileRoutesByFullPath {
   '/non-responsabilite': typeof NonResponsabiliteRoute
   '/partenariats': typeof PartenariatsRoute
   '/recherche': typeof RechercheRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/article/$slug': typeof ArticleSlugRoute
   '/categorie/$slug': typeof CategorieSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/categories': typeof CategoriesRoute
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
@@ -92,12 +114,15 @@ export interface FileRoutesByTo {
   '/non-responsabilite': typeof NonResponsabiliteRoute
   '/partenariats': typeof PartenariatsRoute
   '/recherche': typeof RechercheRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/article/$slug': typeof ArticleSlugRoute
   '/categorie/$slug': typeof CategorieSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/categories': typeof CategoriesRoute
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
@@ -105,6 +130,8 @@ export interface FileRoutesById {
   '/non-responsabilite': typeof NonResponsabiliteRoute
   '/partenariats': typeof PartenariatsRoute
   '/recherche': typeof RechercheRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/article/$slug': typeof ArticleSlugRoute
   '/categorie/$slug': typeof CategorieSlugRoute
 }
@@ -112,6 +139,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/categories'
     | '/conditions'
     | '/confidentialite'
@@ -119,11 +147,14 @@ export interface FileRouteTypes {
     | '/non-responsabilite'
     | '/partenariats'
     | '/recherche'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/article/$slug'
     | '/categorie/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/categories'
     | '/conditions'
     | '/confidentialite'
@@ -131,11 +162,14 @@ export interface FileRouteTypes {
     | '/non-responsabilite'
     | '/partenariats'
     | '/recherche'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/article/$slug'
     | '/categorie/$slug'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/categories'
     | '/conditions'
     | '/confidentialite'
@@ -143,12 +177,15 @@ export interface FileRouteTypes {
     | '/non-responsabilite'
     | '/partenariats'
     | '/recherche'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/article/$slug'
     | '/categorie/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   CategoriesRoute: typeof CategoriesRoute
   ConditionsRoute: typeof ConditionsRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
@@ -156,6 +193,8 @@ export interface RootRouteChildren {
   NonResponsabiliteRoute: typeof NonResponsabiliteRoute
   PartenariatsRoute: typeof PartenariatsRoute
   RechercheRoute: typeof RechercheRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ArticleSlugRoute: typeof ArticleSlugRoute
   CategorieSlugRoute: typeof CategorieSlugRoute
 }
@@ -167,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/categories': {
@@ -218,6 +264,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RechercheRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/article/$slug': {
       id: '/article/$slug'
       path: '/article/$slug'
@@ -237,6 +297,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   CategoriesRoute: CategoriesRoute,
   ConditionsRoute: ConditionsRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
@@ -244,6 +305,8 @@ const rootRouteChildren: RootRouteChildren = {
   NonResponsabiliteRoute: NonResponsabiliteRoute,
   PartenariatsRoute: PartenariatsRoute,
   RechercheRoute: RechercheRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ArticleSlugRoute: ArticleSlugRoute,
   CategorieSlugRoute: CategorieSlugRoute,
 }

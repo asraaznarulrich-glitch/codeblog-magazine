@@ -1,5 +1,5 @@
 import { getPublishedSitemapData } from "./articles";
-import { buildAbsoluteUrl, resolveSiteOrigin } from "./site-config";
+import { buildAbsoluteUrl, resolveSiteOrigin, SITE_DESCRIPTION, SITE_NAME } from "./site-config";
 
 function escapeXml(value: string): string {
   return value
@@ -17,10 +17,7 @@ function toIsoDate(value: string | null | undefined): string | null {
 }
 
 export async function generateSitemapXml(requestOrOrigin?: Request | string): Promise<string> {
-  const origin =
-    typeof requestOrOrigin === "string" && requestOrOrigin.startsWith("http")
-      ? resolveSiteOrigin(requestOrOrigin)
-      : resolveSiteOrigin(requestOrOrigin);
+  const origin = resolveSiteOrigin(requestOrOrigin);
 
   const { articles, categories } = await getPublishedSitemapData();
 
@@ -91,6 +88,51 @@ export async function generateSitemapXml(requestOrOrigin?: Request | string): Pr
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
     ...entries,
     "</urlset>",
+    "",
+  ].join("\n");
+}
+
+export async function generateRssXml(requestOrOrigin?: Request | string): Promise<string> {
+  const origin = resolveSiteOrigin(requestOrOrigin);
+  const { articles } = await getPublishedSitemapData();
+  const homeUrl = buildAbsoluteUrl(origin, "/");
+  const rssUrl = buildAbsoluteUrl(origin, "/rss.xml");
+
+  const items = articles
+    .filter((a) => Boolean(a.slug))
+    .slice(0, 50)
+    .map((article) => {
+      const link = buildAbsoluteUrl(origin, `/article/${encodeURIComponent(article.slug)}`);
+      const pubDate = article.published_at
+        ? new Date(article.published_at).toUTCString()
+        : new Date().toUTCString();
+      const lines = [
+        "    <item>",
+        `      <title>${escapeXml(article.title)}</title>`,
+        `      <link>${escapeXml(link)}</link>`,
+        `      <guid isPermaLink="true">${escapeXml(link)}</guid>`,
+        `      <pubDate>${escapeXml(pubDate)}</pubDate>`,
+        `      <description>${escapeXml(article.excerpt?.trim() || article.title)}</description>`,
+      ];
+      if (article.category?.name) {
+        lines.push(`      <category>${escapeXml(article.category.name)}</category>`);
+      }
+      lines.push("    </item>");
+      return lines.join("\n");
+    });
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    "  <channel>",
+    `    <title>${escapeXml(SITE_NAME)} — Magazine numérique</title>`,
+    `    <link>${escapeXml(homeUrl)}</link>`,
+    `    <description>${escapeXml(SITE_DESCRIPTION)}</description>`,
+    "    <language>fr-FR</language>",
+    `    <atom:link href="${escapeXml(rssUrl)}" rel="self" type="application/rss+xml" />`,
+    ...items,
+    "  </channel>",
+    "</rss>",
     "",
   ].join("\n");
 }

@@ -100,14 +100,7 @@ export function SiteHeader() {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className="justify-self-end">
-          <Link
-            to="/admin"
-            className="inline-block border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary whitespace-nowrap"
-          >
-            Publier
-          </Link>
-        </div>
+        <div className="justify-self-end" aria-hidden="true" />
       </div>
     </header>
   );
@@ -147,9 +140,9 @@ export function SiteFooter() {
           <Link to="/non-responsabilite" className="hover:text-primary">
             Non-responsabilité
           </Link>
-          <Link to="/admin" className="hover:text-primary">
-            Rédaction
-          </Link>
+          <a href="/rss.xml" className="hover:text-primary">
+            Flux RSS
+          </a>
         </nav>
       </div>
     </footer>

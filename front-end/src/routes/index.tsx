@@ -46,9 +46,6 @@ function Index() {
           <Link to="/recherche" className="text-foreground/80 hover:text-primary hover:underline">
             Rechercher un article
           </Link>
-          <Link to="/admin" className="text-foreground/80 hover:text-primary hover:underline">
-            Publier un article
-          </Link>
         </div>
       </section>
 

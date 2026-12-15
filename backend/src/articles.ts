@@ -205,6 +205,64 @@ export async function getPublishedSitemapData(): Promise<{
   return { articles, categories };
 }
 
+export type ArticleAttachment = {
+  id: string;
+  article_id: string;
+  title: string;
+  file_url: string;
+  file_type: "pdf" | "audio" | "video" | "image" | "archive" | "other";
+  mime_type?: string | null;
+  size_bytes?: number | null;
+  created_at?: string | null;
+};
+
+export type ArticleReview = {
+  id: string;
+  article_id: string;
+  author_first_name: string;
+  rating: number;
+  body: string | null;
+  audio_url: string | null;
+  audio_duration_seconds: number | null;
+  author_reply: string | null;
+  replied_at: string | null;
+  created_at: string;
+};
+
+export const articleAttachmentsQuery = (articleId: string) =>
+  queryOptions({
+    queryKey: ["article-attachments", articleId],
+    queryFn: () => {
+      if (!articleId) return Promise.resolve([] as ArticleAttachment[]);
+      return safe<ArticleAttachment[]>(
+        supabase
+          .from("article_attachments")
+          .select("id, article_id, title, file_url, file_type, mime_type, size_bytes, created_at")
+          .eq("article_id", articleId)
+          .order("created_at", { ascending: true }),
+        [],
+      );
+    },
+  });
+
+export const articleReviewsQuery = (articleId: string) =>
+  queryOptions({
+    queryKey: ["article-reviews", articleId],
+    queryFn: () => {
+      if (!articleId) return Promise.resolve([] as ArticleReview[]);
+      return safe<ArticleReview[]>(
+        supabase
+          .from("public_article_reviews")
+          .select(
+            "id, article_id, author_first_name, rating, body, audio_url, audio_duration_seconds, author_reply, replied_at, created_at",
+          )
+          .eq("article_id", articleId)
+          .order("created_at", { ascending: false }),
+        [],
+      );
+    },
+  });
+
 export function formatDate(d: string | null | undefined) {
   if (!d) return "";
   return new Date(d).toLocaleDateString("fr-FR", {
@@ -212,6 +270,13 @@ export function formatDate(d: string | null | undefined) {
     month: "long",
     year: "numeric",
   });
+}
+
+export function formatFileSize(bytes: number | null | undefined): string {
+  if (!bytes || bytes <= 0) return "";
+  if (bytes < 1024) return `${bytes} o`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
 }
 
 export function estimateReadingMinutes(html: string | null | undefined): number {

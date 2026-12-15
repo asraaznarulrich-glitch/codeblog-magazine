@@ -1,4 +1,4 @@
--- Schéma SQL pour le projet Supabase externe de Codeblog Magazine
+-- Schéma SQL complet pour le projet Supabase externe de Codeblog Magazine
 -- À exécuter dans le SQL Editor de votre tableau de bord Supabase.
 
 create extension if not exists pgcrypto;
@@ -49,11 +49,66 @@ create trigger trg_articles_updated_at
   before update on public.articles
   for each row execute function public.set_updated_at();
 
--- 3. Sécurité Row Level Security (RLS)
+-- 3. Table des fichiers et pièces jointes (PDF, audio, vidéo, archives)
+create table if not exists public.article_attachments (
+  id uuid primary key default gen_random_uuid(),
+  article_id uuid not null references public.articles(id) on delete cascade,
+  title text not null,
+  file_url text not null,
+  file_type text not null check (file_type in ('pdf', 'audio', 'video', 'image', 'archive', 'other')),
+  mime_type text,
+  size_bytes bigint,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_attachments_article_id
+  on public.article_attachments (article_id, created_at asc);
+
+-- 4. Table des avis écrits et vocaux par article (gmail jamais exposé publiquement)
+create table if not exists public.article_reviews (
+  id uuid primary key default gen_random_uuid(),
+  article_id uuid not null references public.articles(id) on delete cascade,
+  author_first_name text not null check (char_length(trim(author_first_name)) between 1 and 80),
+  gmail text not null check (gmail ~* '^[a-z0-9._%+-]+@gmail\.com$'),
+  rating smallint not null check (rating between 1 and 5),
+  body text,
+  audio_url text,
+  audio_duration_seconds integer check (audio_duration_seconds is null or audio_duration_seconds between 10 and 300),
+  author_reply text,
+  replied_at timestamptz,
+  created_at timestamptz not null default now(),
+  constraint chk_review_body_or_audio check (
+    (body is not null and char_length(trim(body)) > 0) or audio_url is not null
+  )
+);
+
+create index if not exists idx_reviews_article_id
+  on public.article_reviews (article_id, created_at desc);
+
+-- Vue publique sécurisée sans l'adresse Gmail privée
+create or replace view public.public_article_reviews as
+  select
+    id,
+    article_id,
+    author_first_name,
+    rating,
+    body,
+    audio_url,
+    audio_duration_seconds,
+    author_reply,
+    replied_at,
+    created_at
+  from public.article_reviews;
+
+grant select on public.public_article_reviews to anon, authenticated;
+
+-- 5. Sécurité Row Level Security (RLS)
 alter table public.categories enable row level security;
 alter table public.articles enable row level security;
+alter table public.article_attachments enable row level security;
+alter table public.article_reviews enable row level security;
 
--- Lecture publique des catégories et uniquement des articles publiés
+-- Lecture publique des catégories, articles publiés et pièces jointes d'articles publiés
 drop policy if exists "Lecture publique categories" on public.categories;
 create policy "Lecture publique categories"
   on public.categories for select
@@ -63,6 +118,28 @@ drop policy if exists "Lecture publique articles publies" on public.articles;
 create policy "Lecture publique articles publies"
   on public.articles for select
   using (status = 'published');
+
+drop policy if exists "Lecture publique pieces jointes" on public.article_attachments;
+create policy "Lecture publique pieces jointes"
+  on public.article_attachments for select
+  using (
+    exists (
+      select 1 from public.articles a
+      where a.id = article_id and a.status = 'published'
+    )
+  );
+
+-- Publication directe d'avis par les lecteurs (sans lecture directe de la colonne gmail)
+drop policy if exists "Publication avis lecteur" on public.article_reviews;
+create policy "Publication avis lecteur"
+  on public.article_reviews for insert
+  to anon, authenticated
+  with check (
+    exists (
+      select 1 from public.articles a
+      where a.id = article_id and a.status = 'published'
+    )
+  );
 
 -- Accès complet réservé à l'auteur authentifié via Supabase Auth
 drop policy if exists "Gestion auteur categories" on public.categories;
@@ -79,7 +156,21 @@ create policy "Gestion auteur articles"
   using (true)
   with check (true);
 
--- 4. Bucket de stockage public pour les médias du blog
+drop policy if exists "Gestion auteur pieces jointes" on public.article_attachments;
+create policy "Gestion auteur pieces jointes"
+  on public.article_attachments for all
+  to authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "Gestion auteur avis" on public.article_reviews;
+create policy "Gestion auteur avis"
+  on public.article_reviews for all
+  to authenticated
+  using (true)
+  with check (true);
+
+-- 6. Bucket de stockage public pour les médias, pièces jointes et avis vocaux
 insert into storage.buckets (id, name, public)
 values ('blog-media', 'blog-media', true)
 on conflict (id) do nothing;
@@ -94,6 +185,12 @@ create policy "Upload auteur blog-media"
   on storage.objects for insert
   to authenticated
   with check (bucket_id = 'blog-media');
+
+drop policy if exists "Upload avis vocaux blog-media" on storage.objects;
+create policy "Upload avis vocaux blog-media"
+  on storage.objects for insert
+  to anon, authenticated
+  with check (bucket_id = 'blog-media' and name like 'reviews/%');
 
 drop policy if exists "Suppression auteur blog-media" on storage.objects;
 create policy "Suppression auteur blog-media"

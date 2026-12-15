@@ -1,6 +1,13 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { articleQuery, estimateReadingMinutes, formatDate, type Article } from "@backend/articles";
+import {
+  articleAttachmentsQuery,
+  articleQuery,
+  articleReviewsQuery,
+  estimateReadingMinutes,
+  formatDate,
+  type Article,
+} from "@backend/articles";
 import { sanitizeArticleHtml, sanitizeSafeUrl } from "@backend/sanitize";
 import {
   buildBlogPostingJsonLd,
@@ -10,6 +17,8 @@ import {
   type BreadcrumbItem,
 } from "@/lib/seo";
 import { SITE_OWNER } from "@/lib/site";
+import { ArticleAttachments } from "@/components/blog/ArticleAttachments";
+import { ArticleReviews } from "@/components/blog/ArticleReviews";
 import { ShareLinks } from "@/components/blog/ShareLinks";
 import { Breadcrumbs } from "@/components/blog/Breadcrumbs";
 
@@ -32,6 +41,10 @@ export const Route = createFileRoute("/article/$slug")({
   loader: async ({ context, params }) => {
     const a = await context.queryClient.ensureQueryData(articleQuery(params.slug));
     if (!a) throw notFound();
+    await Promise.all([
+      context.queryClient.ensureQueryData(articleAttachmentsQuery(a.id)),
+      context.queryClient.ensureQueryData(articleReviewsQuery(a.id)),
+    ]);
     return { article: a };
   },
   head: ({ loaderData, matches, params }) => {
@@ -85,6 +98,8 @@ export const Route = createFileRoute("/article/$slug")({
 function ArticlePage() {
   const { slug } = Route.useParams();
   const { data: a } = useSuspenseQuery(articleQuery(slug));
+  const { data: attachments } = useSuspenseQuery(articleAttachmentsQuery(a?.id ?? ""));
+  const { data: reviews } = useSuspenseQuery(articleReviewsQuery(a?.id ?? ""));
   if (!a) return null;
 
   const breadcrumbs = articleBreadcrumbs(a);
@@ -167,14 +182,13 @@ function ArticlePage() {
         dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
       />
 
+      <ArticleAttachments attachments={attachments} />
+
       <div className="mx-auto mt-12 max-w-2xl border-t border-border px-6 pt-8">
         <ShareLinks title={a.title} />
       </div>
 
-      <section className="mx-auto mt-16 max-w-2xl px-6">
-        <h2 className="font-serif text-3xl">Avis</h2>
-        <p className="mt-3 text-muted-foreground">Les avis écrits et vocaux arrivent bientôt.</p>
-      </section>
+      <ArticleReviews articleId={a.id} reviews={reviews} />
     </article>
   );
 }

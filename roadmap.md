@@ -2,8 +2,9 @@
 
 - [x] Structure des pages (accueil, article, catégories, recherche, pages légales, partage)
 - [x] Pages légales complètes (CGU, confidentialité, droits d'auteur) et page Partenariats
-- [ ] Créer tables et espaces de stockage sur le projet Supabase externe (`src/lib/supabase.ts`)
-- [ ] Espace auteur (connexion, éditeur mis en forme, brouillons, tags, fichiers intégrés)
-- [ ] Avis écrits/vocaux avec note, par article et par fichier ; réponses et suppression par l'auteur
-- [ ] Aperçu et téléchargement des fichiers ; sitemap
-- [ ] Bouton Menu en haut au centre
+- [x] Script SQL complet (`backend/supabase/schema.sql`) pour le projet Supabase externe (`backend/src/supabase.ts`)
+- [x] Espace auteur (`/admin`) : connexion Supabase Auth, éditeur mis en forme, brouillons, aperçu SERP, médias et pièces jointes
+- [x] Avis écrits/vocaux (10 s – 5 min) avec note (1–5 étoiles) par article, réponses et suppression par l'auteur
+- [x] Aperçu et téléchargement des fichiers ; sitemap.xml dynamique, robots.txt, JSON-LD et flux RSS `/rss.xml`
+- [x] Bouton Menu en haut au centre (sans bouton « Publier » visible à côté)
+- [ ] Exécuter `backend/supabase/schema.sql` sur l'instance Supabase et définir `VITE_SITE_URL` avec le domaine de production

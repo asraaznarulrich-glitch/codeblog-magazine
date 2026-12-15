@@ -8,7 +8,7 @@
     "front-end"
   ],
   "scripts": {
-    "dev": "npm --prefix front-end run dev",
+    "dev": "vite dev --config front-end/vite.config.ts --host 0.0.0.0 --port 3000",
     "build": "npm --prefix front-end run build",
     "build:dev": "npm --prefix front-end run build:dev",
     "preview": "npm --prefix front-end run preview",
