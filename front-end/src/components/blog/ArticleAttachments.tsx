@@ -1,11 +1,4 @@
-import {
-  Download,
-  FileArchive,
-  FileAudio,
-  FileText,
-  FileVideo,
-  Image as ImageIcon,
-} from "lucide-react";
+import { Download, FileArchive, FileAudio, FileText, FileVideo, Image as ImageIcon } from "lucide-react";
 import { formatFileSize, type ArticleAttachment } from "@backend/articles";
 import { sanitizeSafeUrl } from "@backend/sanitize";
 

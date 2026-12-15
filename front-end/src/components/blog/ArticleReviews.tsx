@@ -16,7 +16,9 @@ function StarDisplay({ rating }: { rating: number }) {
         <Star
           key={value}
           aria-hidden="true"
-          className={`h-4 w-4 ${value <= rating ? "fill-primary text-primary" : "text-border"}`}
+          className={`h-4 w-4 ${
+            value <= rating ? "fill-primary text-primary" : "text-border"
+          }`}
         />
       ))}
     </span>
@@ -369,7 +371,9 @@ export function ArticleReviews({
               )}
             </div>
 
-            {recordedPreviewUrl && <audio controls src={recordedPreviewUrl} className="w-full" />}
+            {recordedPreviewUrl && (
+              <audio controls src={recordedPreviewUrl} className="w-full" />
+            )}
           </div>
         )}
 
@@ -413,7 +417,10 @@ export function ArticleReviews({
                     </strong>
                     <StarDisplay rating={review.rating} />
                   </div>
-                  <time dateTime={review.created_at} className="text-xs text-muted-foreground">
+                  <time
+                    dateTime={review.created_at}
+                    className="text-xs text-muted-foreground"
+                  >
                     {formatDate(review.created_at)}
                   </time>
                 </div>

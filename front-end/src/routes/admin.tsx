@@ -681,6 +681,92 @@ function AdminPage() {
     await invalidatePublicQueries();
   }
 
+  async function handleUploadAttachment(file: File | undefined) {
+    if (!file || !form.id) return;
+    setFeedback(null);
+    setUploadingAttachment(true);
+    const { attachment, error } = await uploadArticleAttachment(
+      form.id,
+      file,
+      attachmentTitle.trim() || undefined,
+    );
+    setUploadingAttachment(false);
+    if (error || !attachment) {
+      setFeedback({ type: "error", text: error ?? "Échec du téléversement du fichier." });
+      return;
+    }
+    setAttachments((prev) => [...prev, attachment]);
+    setAttachmentTitle("");
+    setFeedback({ type: "success", text: `Fichier « ${attachment.title} » ajouté à l'article.` });
+    await invalidatePublicQueries();
+  }
+
+  async function handleAddAttachmentByUrl(e: FormEvent) {
+    e.preventDefault();
+    if (!form.id) return;
+    setFeedback(null);
+    setAddingAttachmentUrl(true);
+    const { attachment, error } = await addAttachmentUrl(
+      form.id,
+      attachmentTitle,
+      attachmentUrl,
+      attachmentType,
+    );
+    setAddingAttachmentUrl(false);
+    if (error || !attachment) {
+      setFeedback({ type: "error", text: error ?? "Impossible d'ajouter ce lien de fichier." });
+      return;
+    }
+    setAttachments((prev) => [...prev, attachment]);
+    setAttachmentTitle("");
+    setAttachmentUrl("");
+    setFeedback({ type: "success", text: `Ressource « ${attachment.title} » ajoutée.` });
+    await invalidatePublicQueries();
+  }
+
+  async function handleDeleteAttachment(id: string) {
+    setFeedback(null);
+    const { error } = await deleteArticleAttachment(id);
+    if (error) {
+      setFeedback({ type: "error", text: error });
+      return;
+    }
+    setAttachments((prev) => prev.filter((item) => item.id !== id));
+    setFeedback({ type: "success", text: "Pièce jointe supprimée." });
+    await invalidatePublicQueries();
+  }
+
+  async function handleSaveReply(reviewId: string) {
+    setFeedback(null);
+    setSavingReplyId(reviewId);
+    const draft = replyDrafts[reviewId] ?? "";
+    const { error } = await replyAdminReview(reviewId, draft);
+    setSavingReplyId(null);
+    if (error) {
+      setFeedback({ type: "error", text: error });
+      return;
+    }
+    setFeedback({
+      type: "success",
+      text: draft.trim() ? "Réponse publiée sous l'avis." : "Réponse retirée.",
+    });
+    await loadWorkspaceData();
+    await invalidatePublicQueries();
+  }
+
+  async function handleDeleteReview(reviewId: string) {
+    setFeedback(null);
+    const { error } = await deleteAdminReview(reviewId);
+    setConfirmDeleteReviewId(null);
+    if (error) {
+      setFeedback({ type: "error", text: error });
+      return;
+    }
+    setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+    setFeedback({ type: "success", text: "Avis supprimé." });
+    await invalidatePublicQueries();
+  }
+
   function insertSnippet(snippet: string) {
     const textarea = contentTextareaRef.current;
     if (!textarea) {
@@ -1548,6 +1634,122 @@ function AdminPage() {
                 </>
               )}
             </div>
+
+            <div className="space-y-4 border border-border p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Paperclip aria-hidden="true" className="h-4 w-4 text-primary" />
+                  <h2 className="font-serif text-xl text-foreground">
+                    Fichiers &amp; pièces jointes
+                  </h2>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  PDF, audio, vidéo, images ou archives (max 25 Mo)
+                </span>
+              </div>
+
+              {!form.id ? (
+                <p className="border border-dashed border-border bg-muted/20 p-4 text-xs text-muted-foreground">
+                  Enregistrez d'abord l'article (brouillon ou publié) pour y joindre des fichiers
+                  téléchargeables ou des liens médias.
+                </p>
+              ) : (
+                <>
+                  <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+                    <Input
+                      value={attachmentTitle}
+                      onChange={(e) => setAttachmentTitle(e.target.value)}
+                      placeholder="Titre affiché (optionnel pour l'envoi de fichier)"
+                      className="rounded-none"
+                    />
+                    <div>
+                      <input
+                        ref={attachmentInputRef}
+                        type="file"
+                        className="hidden"
+                        onChange={(e) => void handleUploadAttachment(e.target.files?.[0])}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={uploadingAttachment}
+                        onClick={() => attachmentInputRef.current?.click()}
+                        className="w-full rounded-none"
+                      >
+                        <Upload aria-hidden="true" />
+                        {uploadingAttachment ? "Envoi..." : "Envoyer un fichier"}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <form
+                    onSubmit={handleAddAttachmentByUrl}
+                    className="grid gap-2 border-t border-border pt-4 sm:grid-cols-[1fr_130px_auto]"
+                  >
+                    <Input
+                      type="url"
+                      value={attachmentUrl}
+                      onChange={(e) => setAttachmentUrl(e.target.value)}
+                      placeholder="Ou coller une URL externe (https://...)"
+                      className="rounded-none"
+                    />
+                    <select
+                      aria-label="Type de fichier"
+                      value={attachmentType}
+                      onChange={(e) => setAttachmentType(e.target.value as AttachmentFileType)}
+                      className="flex h-9 w-full border border-input bg-background px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      <option value="pdf">PDF</option>
+                      <option value="audio">Audio</option>
+                      <option value="video">Vidéo</option>
+                      <option value="image">Image</option>
+                      <option value="archive">Archive / Code</option>
+                      <option value="other">Autre</option>
+                    </select>
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      disabled={addingAttachmentUrl || !attachmentUrl.trim()}
+                      className="rounded-none"
+                    >
+                      <Link2 aria-hidden="true" />
+                      {addingAttachmentUrl ? "Ajout..." : "Ajouter le lien"}
+                    </Button>
+                  </form>
+
+                  {attachments.length > 0 && (
+                    <ul className="divide-y divide-border border border-border">
+                      {attachments.map((att) => (
+                        <li
+                          key={att.id}
+                          className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-foreground">{att.title}</p>
+                            <p className="text-xs text-muted-foreground uppercase">
+                              {att.file_type}
+                              {formatFileSize(att.size_bytes)
+                                ? ` · ${formatFileSize(att.size_bytes)}`
+                                : ""}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => void handleDeleteAttachment(att.id)}
+                            aria-label={`Supprimer ${att.title}`}
+                            className="rounded-none text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           <aside className="space-y-6">
@@ -1868,6 +2070,164 @@ function AdminPage() {
                         htmlFor={`reply-${review.id}`}
                         className="text-xs uppercase tracking-wider"
                       >
+                        Réponse de l'auteur ({SITE_OWNER})
+                      </Label>
+                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                        <Textarea
+                          id={`reply-${review.id}`}
+                          rows={2}
+                          value={replyDrafts[review.id] ?? ""}
+                          onChange={(e) =>
+                            setReplyDrafts((prev) => ({
+                              ...prev,
+                              [review.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Écrire une réponse publique à ce lecteur..."
+                          className="rounded-none text-sm"
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={savingReplyId === review.id}
+                          onClick={() => void handleSaveReply(review.id)}
+                          className="shrink-0 rounded-none sm:self-end"
+                        >
+                          {savingReplyId === review.id ? "Envoi..." : "Enregistrer la réponse"}
+                        </Button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+      {activeTab === "reviews" && (
+        <section className="mt-8" aria-label="Modération des avis lecteurs">
+          <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-border pb-4">
+            <div>
+              <h2 className="font-serif text-2xl text-foreground">Avis et messages vocaux</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Les adresses Gmail des lecteurs sont visibles uniquement ici et ne sont jamais
+                publiées sur le site.
+              </p>
+            </div>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {reviews.length} {reviews.length <= 1 ? "avis enregistré" : "avis enregistrés"}
+            </span>
+          </div>
+
+          {reviews.length === 0 ? (
+            <div className="mt-8 border border-dashed border-border p-12 text-center">
+              <p className="font-serif text-2xl text-foreground">Aucun avis lecteur pour le moment</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Les avis écrits et vocaux déposés sous vos articles apparaîtront ici pour réponse et
+                modération.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-6 space-y-5">
+              {reviews.map((review) => {
+                const safeAudio = review.audio_url ? sanitizeSafeUrl(review.audio_url) : "";
+                return (
+                  <article key={review.id} className="border border-border bg-background p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2 text-sm">
+                          <span className="font-semibold text-foreground">
+                            {review.author_first_name}
+                          </span>
+                          <span className="border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs text-muted-foreground">
+                            {review.gmail}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            · {formatDate(review.created_at)}
+                          </span>
+                        </div>
+                        {review.article && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Sur l'article :{" "}
+                            <Link
+                              to="/article/$slug"
+                              params={{ slug: review.article.slug }}
+                              className="text-primary hover:underline"
+                            >
+                              {review.article.title}
+                            </Link>
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="flex items-center gap-0.5"
+                          aria-label={`Note : ${review.rating} sur 5`}
+                        >
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              aria-hidden="true"
+                              className={`h-4 w-4 ${
+                                star <= review.rating
+                                  ? "fill-primary text-primary"
+                                  : "text-border"
+                              }`}
+                            />
+                          ))}
+                        </div>
+
+                        {confirmDeleteReviewId === review.id ? (
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => void handleDeleteReview(review.id)}
+                              className="rounded-none"
+                            >
+                              Confirmer
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setConfirmDeleteReviewId(null)}
+                              className="rounded-none"
+                            >
+                              Annuler
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setConfirmDeleteReviewId(review.id)}
+                            aria-label={`Supprimer l'avis de ${review.author_first_name}`}
+                            className="rounded-none text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {review.body && (
+                      <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
+                        {review.body}
+                      </p>
+                    )}
+
+                    {safeAudio && (
+                      <div className="mt-4 border border-border bg-muted/20 p-3">
+                        <audio controls preload="metadata" src={safeAudio} className="w-full" />
+                      </div>
+                    )}
+
+                    <div className="mt-5 border-t border-border pt-4">
+                      <Label htmlFor={`reply-${review.id}`} className="text-xs uppercase tracking-wider">
                         Réponse de l'auteur ({SITE_OWNER})
                       </Label>
                       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
