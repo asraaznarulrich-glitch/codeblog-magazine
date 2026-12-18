@@ -79,7 +79,9 @@ function CategoryPage() {
       <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
         Catégorie
       </p>
-      <h1 className="mt-2 font-serif text-5xl text-foreground">{categoryName}</h1>
+      <h1 className="mt-2 font-serif text-3xl text-foreground break-words sm:text-4xl md:text-5xl">
+        {categoryName}
+      </h1>
       <div className="mt-12">
         {data.articles.length === 0 ? (
           <EmptyState

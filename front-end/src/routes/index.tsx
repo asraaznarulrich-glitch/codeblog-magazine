@@ -6,7 +6,6 @@ import { EDITORIAL_PILLARS, VERIFIED_WEB_RESOURCES } from "@backend/editorial-re
 import { ArticleCard, EmptyState } from "@/components/blog/ArticleCard";
 import { Page } from "@/components/blog/Layout";
 import { buildSeoHead, resolveOriginFromMatches } from "@/lib/seo";
-import { SITE_OWNER } from "@/lib/site";
 
 export const Route = createFileRoute("/")({
   head: ({ matches }) =>
@@ -32,12 +31,12 @@ function Index() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
           Magazine éditorial &amp; blog technique
         </p>
-        <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight text-foreground md:text-6xl">
+        <h1 className="mt-3 max-w-3xl font-serif text-3xl leading-tight text-foreground sm:text-4xl md:text-6xl">
           Le journal du code, des architectures web et des ressources pratiques.
         </h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-          Par {SITE_OWNER}. Analyses approfondies, retours d'expérience, veille des standards du Web
-          et fichiers numériques en français.
+        <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
+          Analyses approfondies, retours d'expérience, veille des standards du Web et fichiers
+          numériques en français.
         </p>
         <div className="mt-6 flex flex-wrap gap-6 text-sm font-medium">
           <Link to="/categories" className="text-primary hover:underline">
@@ -96,11 +95,11 @@ function Index() {
 
         <div className="mt-8 grid gap-px border border-border bg-border sm:grid-cols-2">
           {EDITORIAL_PILLARS.map((pillar) => (
-            <article key={pillar.id} className="bg-background p-7 sm:p-8">
+            <article key={pillar.id} className="min-w-0 bg-background p-5 sm:p-7 lg:p-8">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
                 {pillar.eyebrow}
               </p>
-              <h3 className="mt-2 font-serif text-2xl leading-snug text-foreground">
+              <h3 className="mt-2 font-serif text-xl leading-snug text-foreground sm:text-2xl">
                 {pillar.title}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -114,12 +113,18 @@ function Index() {
         </div>
       </section>
 
-      <section className="mt-20 border-t border-border pt-14" aria-labelledby="web-watch-heading">
+      <section
+        className="mt-16 border-t border-border pt-12 sm:mt-20 sm:pt-14"
+        aria-labelledby="web-watch-heading"
+      >
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
             Références &amp; Réseaux du Web
           </p>
-          <h2 id="web-watch-heading" className="mt-2 font-serif text-3xl text-foreground">
+          <h2
+            id="web-watch-heading"
+            className="mt-2 font-serif text-2xl text-foreground sm:text-3xl"
+          >
             Sources techniques officielles et communautés développeurs
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -132,14 +137,14 @@ function Index() {
           {VERIFIED_WEB_RESOURCES.map((res) => (
             <article
               key={res.id}
-              className="flex flex-col justify-between border border-border bg-background p-6 transition-colors hover:border-primary/60"
+              className="flex min-w-0 flex-col justify-between border border-border bg-background p-5 transition-colors hover:border-primary/60 sm:p-6"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold uppercase tracking-[0.14em] text-primary">
                     {res.category}
                   </span>
-                  <span className="font-mono text-muted-foreground">{res.domain}</span>
+                  <span className="font-mono break-all text-muted-foreground">{res.domain}</span>
                 </div>
                 <h3 className="mt-3 font-serif text-xl text-foreground">{res.name}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

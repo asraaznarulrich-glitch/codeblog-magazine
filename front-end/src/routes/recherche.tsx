@@ -26,7 +26,7 @@ function SearchPage() {
 
   return (
     <Page>
-      <h1 className="font-serif text-5xl text-foreground">Recherche</h1>
+      <h1 className="font-serif text-3xl text-foreground sm:text-4xl md:text-5xl">Recherche</h1>
       <label htmlFor="article-search" className="sr-only">
         Rechercher un article
       </label>
@@ -43,7 +43,7 @@ function SearchPage() {
             replace: true,
           })
         }
-        className="mt-8 w-full border-b-2 border-foreground bg-transparent py-3 font-serif text-2xl outline-hidden focus:border-primary"
+        className="mt-8 w-full border-b-2 border-foreground bg-transparent py-3 font-serif text-xl outline-hidden focus:border-primary sm:text-2xl"
       />
       <div className="mt-12" aria-live="polite">
         {q.trim().length >= 2 && !isFetching && data.length === 0 && (

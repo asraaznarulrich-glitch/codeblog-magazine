@@ -41,8 +41,10 @@ function Categories() {
       <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
         Rubriques éditoriales
       </p>
-      <h1 className="mt-2 font-serif text-5xl text-foreground">Catégories</h1>
-      <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
+      <h1 className="mt-2 font-serif text-3xl text-foreground sm:text-4xl md:text-5xl">
+        Catégories
+      </h1>
+      <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
         Retrouvez les thématiques techniques du magazine, classées par domaine d'ingénierie Web et
         de développement logiciel.
       </p>
@@ -61,7 +63,7 @@ function Categories() {
               <Link
                 to="/categorie/$slug"
                 params={{ slug: c.slug }}
-                className="block py-6 font-serif text-3xl hover:text-primary"
+                className="block py-5 font-serif text-2xl break-words hover:text-primary sm:py-6 sm:text-3xl"
               >
                 {c.name}
               </Link>
@@ -70,17 +72,22 @@ function Categories() {
         </ul>
       )}
 
-      <section className="mt-16 border-t border-border pt-12" aria-labelledby="pillars-cat-heading">
-        <h2 id="pillars-cat-heading" className="font-serif text-3xl text-foreground">
+      <section
+        className="mt-14 border-t border-border pt-10 sm:mt-16 sm:pt-12"
+        aria-labelledby="pillars-cat-heading"
+      >
+        <h2 id="pillars-cat-heading" className="font-serif text-2xl text-foreground sm:text-3xl">
           Axes éditoriaux du magazine
         </h2>
         <div className="mt-8 grid gap-px border border-border bg-border sm:grid-cols-2">
           {EDITORIAL_PILLARS.map((pillar) => (
-            <article key={pillar.id} className="bg-background p-7">
+            <article key={pillar.id} className="min-w-0 bg-background p-5 sm:p-7">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
                 {pillar.eyebrow}
               </p>
-              <h3 className="mt-2 font-serif text-2xl text-foreground">{pillar.title}</h3>
+              <h3 className="mt-2 font-serif text-xl text-foreground sm:text-2xl">
+                {pillar.title}
+              </h3>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 {pillar.description}
               </p>

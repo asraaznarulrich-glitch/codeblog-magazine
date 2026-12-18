@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { sanitizeArticleHtml, sanitizeSafeUrl } from "@backend/sanitize";
 import { formatFileSize, isGmail, slugify } from "@backend/articles";
 import { generateRobotsTxt, generateRssXml, generateSitemapXml } from "@backend/seo-server";
-import { buildAbsoluteUrl } from "@backend/site-config";
+import { buildAbsoluteUrl, resolveSiteOrigin } from "@backend/site-config";
 import { EDITORIAL_PILLARS, VERIFIED_WEB_RESOURCES } from "@backend/editorial-references";
 import {
   buildBlogPostingJsonLd,
@@ -181,6 +181,29 @@ describe("Technical SEO, Structured Data & Backend Security", () => {
     expect(rss).toContain(
       '<guid isPermaLink="true">https://codeblog.fr/article/comprendre-rendu-serveur-ssr</guid>',
     );
+  });
+
+  it("resolves public origin from forwarded headers or APP_URL instead of internal localhost", () => {
+    const proxiedReq = new Request("http://localhost:3000/rss.xml", {
+      headers: {
+        "x-forwarded-host": "codeblog.fr",
+        "x-forwarded-proto": "https",
+      },
+    });
+    expect(resolveSiteOrigin(proxiedReq)).toBe("https://codeblog.fr");
+
+    const prevAppUrl = process.env["APP_URL"];
+    try {
+      process.env["APP_URL"] = "https://preview.example.run.app/rss.xml";
+      const localReq = new Request("http://localhost:3000/rss.xml");
+      expect(resolveSiteOrigin(localReq)).toBe("https://preview.example.run.app");
+    } finally {
+      if (prevAppUrl === undefined) {
+        delete process.env["APP_URL"];
+      } else {
+        process.env["APP_URL"] = prevAppUrl;
+      }
+    }
   });
 
   it("validates Gmail addresses and formats attachment file sizes", () => {

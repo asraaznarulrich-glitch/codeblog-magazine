@@ -152,56 +152,89 @@
     border-color: var(--color-border);
   }
 
+  html {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   body {
+    display: flex;
+    min-height: 100dvh;
+    flex-direction: column;
+    overflow-x: clip;
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
   }
 }
 
-@layer base {
-  body {
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
+@media (max-width: 767px) {
+  select {
+    font-size: 16px;
   }
 }
 
 .prose-article {
   font-family: var(--font-body);
-  font-size: 1.25rem;
-  line-height: 1.8;
+  font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  line-height: 1.75;
   color: var(--foreground);
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 .prose-article > * + * {
   margin-top: 1.4em;
 }
 .prose-article h2 {
   font-family: var(--font-serif);
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
   line-height: 1.2;
   margin-top: 2em;
 }
 .prose-article h3 {
   font-family: var(--font-serif);
-  font-size: 1.5rem;
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
   margin-top: 1.6em;
 }
 .prose-article a {
   color: var(--primary);
   text-decoration: underline;
   text-underline-offset: 3px;
+  overflow-wrap: anywhere;
 }
 .prose-article img,
-.prose-article video {
+.prose-article video,
+.prose-article iframe {
+  max-width: 100%;
   width: 100%;
+  height: auto;
 }
 .prose-article blockquote {
   border-left: 3px solid var(--primary);
-  padding-left: 1.25rem;
+  padding-left: 1rem;
   font-style: italic;
 }
 .prose-article pre {
   background: var(--muted);
-  padding: 1rem;
+  padding: 0.875rem 1rem;
+  max-width: 100%;
   overflow-x: auto;
-  font-size: 0.95rem;
+  -webkit-overflow-scrolling: touch;
+  font-size: 0.875rem;
+}
+.prose-article table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }

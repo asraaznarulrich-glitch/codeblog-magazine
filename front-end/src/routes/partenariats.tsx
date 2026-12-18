@@ -95,17 +95,17 @@ function Partnerships() {
       <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
         Collaborer
       </p>
-      <h1 className="mt-2 max-w-3xl font-serif text-5xl leading-tight text-foreground md:text-6xl">
+      <h1 className="mt-2 max-w-3xl font-serif text-3xl leading-tight text-foreground break-words sm:text-5xl md:text-6xl">
         Partenariats
       </h1>
-      <p className="mt-6 max-w-2xl text-xl text-muted-foreground">
+      <p className="mt-4 max-w-2xl text-lg text-muted-foreground sm:mt-6 sm:text-xl">
         Vous êtes une entreprise, un créateur d'outils, un organisme de formation ou un
         professionnel du numérique ? Codeblog étudie des collaborations qui apportent une
         information utile, vérifiable et clairement présentée à ses lecteurs.
       </p>
 
-      <section className="mt-16" aria-labelledby="formats">
-        <h2 id="formats" className="font-serif text-3xl text-foreground">
+      <section className="mt-12 sm:mt-16" aria-labelledby="formats">
+        <h2 id="formats" className="font-serif text-2xl text-foreground sm:text-3xl">
           Formats de collaboration
         </h2>
         <p className="mt-4 max-w-3xl text-muted-foreground">
@@ -115,21 +115,21 @@ function Partnerships() {
         </p>
         <div className="mt-8 grid gap-px border border-border bg-border sm:grid-cols-2">
           {offers.map((o) => (
-            <div key={o.t} className="bg-background p-8">
-              <h3 className="font-serif text-2xl text-foreground">{o.t}</h3>
+            <div key={o.t} className="min-w-0 bg-background p-5 sm:p-8">
+              <h3 className="font-serif text-xl text-foreground sm:text-2xl">{o.t}</h3>
               <p className="mt-3 text-muted-foreground">{o.d}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="mt-20" aria-labelledby="methode">
-        <h2 id="methode" className="font-serif text-3xl text-foreground">
+      <section className="mt-14 sm:mt-20" aria-labelledby="methode">
+        <h2 id="methode" className="font-serif text-2xl text-foreground sm:text-3xl">
           Comment se déroule une collaboration ?
         </h2>
         <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step) => (
-            <div key={step.n} className="border-t-2 border-primary pt-5">
+            <div key={step.n} className="min-w-0 border-t-2 border-primary pt-5">
               <p className="text-sm font-semibold text-primary">{step.n}</p>
               <h3 className="mt-2 font-serif text-xl text-foreground">{step.t}</h3>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{step.d}</p>
@@ -138,9 +138,11 @@ function Partnerships() {
         </div>
       </section>
 
-      <section className="mt-20 grid gap-10 md:grid-cols-2">
-        <div>
-          <h2 className="font-serif text-3xl text-foreground">Nos engagements éditoriaux</h2>
+      <section className="mt-14 grid gap-8 sm:mt-20 sm:gap-10 md:grid-cols-2">
+        <div className="min-w-0">
+          <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
+            Nos engagements éditoriaux
+          </h2>
           <ul className="mt-6 space-y-3">
             {principles.map((p) => (
               <li key={p} className="border-l-2 border-primary pl-4 text-foreground/85">
@@ -149,8 +151,10 @@ function Partnerships() {
             ))}
           </ul>
         </div>
-        <div className="bg-accent p-8">
-          <h2 className="font-serif text-3xl text-foreground">Transparence commerciale</h2>
+        <div className="min-w-0 bg-accent p-5 sm:p-8">
+          <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
+            Transparence commerciale
+          </h2>
           <p className="mt-4 text-foreground/85">
             La mention « Partenariat », « Contenu sponsorisé » ou une formulation équivalente
             accompagne les contenus concernés. Les liens commerciaux peuvent recevoir une
@@ -164,9 +168,11 @@ function Partnerships() {
         </div>
       </section>
 
-      <section className="mt-20 grid gap-10 border-y border-border py-12 md:grid-cols-2">
-        <div>
-          <h2 className="font-serif text-3xl text-foreground">Cadre et conditions pratiques</h2>
+      <section className="mt-14 grid gap-8 border-y border-border py-10 sm:mt-20 sm:gap-10 sm:py-12 md:grid-cols-2">
+        <div className="min-w-0">
+          <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
+            Cadre et conditions pratiques
+          </h2>
           <ul className="mt-6 list-disc space-y-3 pl-5 text-foreground/85">
             <li>
               <strong>Devis et accord :</strong> les livrables, dates, droits d'utilisation et
@@ -197,8 +203,10 @@ function Partnerships() {
             </li>
           </ul>
         </div>
-        <div>
-          <h2 className="font-serif text-3xl text-foreground">Ce que Codeblog n'accepte pas</h2>
+        <div className="min-w-0">
+          <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
+            Ce que Codeblog n'accepte pas
+          </h2>
           <ul className="mt-6 list-disc space-y-3 pl-5 text-foreground/85">
             <li>Les allégations fausses, impossibles à vérifier ou volontairement trompeuses.</li>
             <li>
@@ -229,9 +237,9 @@ function Partnerships() {
         </div>
       </section>
 
-      <section className="mt-20 grid gap-10 md:grid-cols-2">
-        <div>
-          <h2 className="font-serif text-3xl text-foreground">
+      <section className="mt-14 grid gap-8 sm:mt-20 sm:gap-10 md:grid-cols-2">
+        <div className="min-w-0">
+          <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
             Résultats et protection des lecteurs
           </h2>
           <p className="mt-4 text-foreground/85">
@@ -245,8 +253,10 @@ function Partnerships() {
             individuel n'est transmis.
           </p>
         </div>
-        <div className="bg-accent p-8">
-          <h2 className="font-serif text-3xl text-foreground">Proposer un partenariat</h2>
+        <div className="min-w-0 bg-accent p-5 sm:p-8">
+          <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
+            Proposer un partenariat
+          </h2>
           <p className="mt-4 text-foreground/85">
             Indiquez votre organisation, votre produit, le format souhaité, le public visé, les
             dates, le budget éventuel et les liens utiles. Les informations servent uniquement à

@@ -112,12 +112,12 @@ function ArticlePage() {
     a.updated_at && a.published_at && formatDate(a.updated_at) !== formatDate(a.published_at);
 
   return (
-    <article>
-      <div className="mx-auto max-w-3xl px-6 pt-8">
+    <article className="w-full min-w-0">
+      <div className="mx-auto max-w-3xl px-4 pt-6 sm:px-6 sm:pt-8">
         <Breadcrumbs items={breadcrumbs} />
       </div>
 
-      <header className="mx-auto max-w-3xl px-6 pt-10 text-center">
+      <header className="mx-auto max-w-3xl px-4 pt-8 text-center sm:px-6 sm:pt-10">
         {a.category && (
           <Link
             to="/categorie/$slug"
@@ -127,10 +127,12 @@ function ArticlePage() {
             {a.category.name}
           </Link>
         )}
-        <h1 className="mt-4 font-serif text-4xl leading-tight text-foreground md:text-6xl">
+        <h1 className="mt-4 font-serif text-3xl leading-tight text-foreground break-words sm:text-4xl md:text-6xl">
           {a.title}
         </h1>
-        {a.excerpt && <p className="mt-6 text-xl text-muted-foreground">{a.excerpt}</p>}
+        {a.excerpt && (
+          <p className="mt-5 text-lg text-muted-foreground sm:mt-6 sm:text-xl">{a.excerpt}</p>
+        )}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <span>
             Par <strong className="font-medium text-foreground">{authorName}</strong>
@@ -157,7 +159,7 @@ function ArticlePage() {
       </header>
 
       {safeCover && (
-        <figure className="mx-auto mt-12 max-w-6xl px-6">
+        <figure className="mx-auto mt-10 max-w-6xl px-4 sm:mt-12 sm:px-6">
           <img
             src={safeCover}
             alt={coverAlt}
@@ -178,13 +180,13 @@ function ArticlePage() {
       )}
 
       <div
-        className="prose-article mx-auto mt-12 max-w-2xl px-6"
+        className="prose-article mx-auto mt-10 max-w-2xl px-4 sm:mt-12 sm:px-6"
         dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
       />
 
       <ArticleAttachments attachments={attachments} />
 
-      <div className="mx-auto mt-12 max-w-2xl border-t border-border px-6 pt-8">
+      <div className="mx-auto mt-12 max-w-2xl border-t border-border px-4 pt-8 sm:px-6">
         <ShareLinks title={a.title} />
       </div>
 

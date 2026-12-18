@@ -9,7 +9,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestUrl } from "@tanstack/react-start/server";
+import { getRequest } from "@tanstack/react-start/server";
 import type { ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -18,7 +18,7 @@ import { buildOrganizationJsonLd, buildWebsiteJsonLd } from "../lib/seo";
 import { resolveSiteOrigin, SITE_DESCRIPTION, SITE_OWNER, SITE_TITLE } from "../lib/site";
 
 const getSiteOrigin = createServerFn({ method: "GET" }).handler(() => {
-  return resolveSiteOrigin(getRequestUrl().href);
+  return resolveSiteOrigin(getRequest());
 });
 
 function NotFoundComponent() {
@@ -87,7 +87,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     return {
       meta: [
         { charSet: "utf-8" },
-        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+        { name: "format-detection", content: "telephone=no" },
         { name: "theme-color", content: "#1d4ed8" },
         { title: SITE_TITLE },
         { name: "description", content: SITE_DESCRIPTION },

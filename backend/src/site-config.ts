@@ -36,26 +36,90 @@ export function getConfiguredProductionUrl(): string {
 
 export const IS_PRODUCTION_DOMAIN_CONFIGURED = Boolean(getConfiguredProductionUrl());
 
+function isLocalHostname(hostname: string): boolean {
+  const clean = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  return clean === "localhost" || clean === "127.0.0.1" || clean === "::1" || clean === "0.0.0.0";
+}
+
+function normalizeHostHeader(value: string | null | undefined): string {
+  if (!value) return "";
+  const first = value.split(",")[0]?.trim() ?? "";
+  if (!first || !/^[a-z0-9.-]+(:\d{1,5})?$/i.test(first)) return "";
+  return first;
+}
+
+function normalizeProtoHeader(value: string | null | undefined): "http" | "https" | "" {
+  if (!value) return "";
+  const first = value.split(",")[0]?.trim().toLowerCase() ?? "";
+  return first === "http" || first === "https" ? first : "";
+}
+
 export function resolveSiteOrigin(requestOrUrl?: Request | string): string {
   const configured = getConfiguredProductionUrl();
   if (configured) return configured;
 
-  if (requestOrUrl) {
+  let localFallbackOrigin = "";
+
+  if (typeof requestOrUrl === "string") {
     try {
-      const rawUrl = typeof requestOrUrl === "string" ? requestOrUrl : requestOrUrl.url;
-      const parsed = new URL(rawUrl);
+      const parsed = new URL(requestOrUrl);
       if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-        return parsed.origin;
+        if (!isLocalHostname(parsed.hostname)) {
+          return parsed.origin;
+        }
+        localFallbackOrigin = parsed.origin;
       }
     } catch {
       // ignore invalid URL
+    }
+  } else if (requestOrUrl) {
+    let parsedProtocol: "http" | "https" = "https";
+    try {
+      const parsed = new URL(requestOrUrl.url);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        parsedProtocol = parsed.protocol === "http:" ? "http" : "https";
+        if (!isLocalHostname(parsed.hostname)) {
+          localFallbackOrigin = parsed.origin;
+        } else {
+          localFallbackOrigin = parsed.origin;
+        }
+      }
+    } catch {
+      // ignore invalid URL
+    }
+
+    const forwardedHost = normalizeHostHeader(requestOrUrl.headers.get("x-forwarded-host"));
+    const directHost = normalizeHostHeader(requestOrUrl.headers.get("host"));
+    const forwardedProto = normalizeProtoHeader(requestOrUrl.headers.get("x-forwarded-proto"));
+
+    for (const candidateHost of [forwardedHost, directHost]) {
+      if (!candidateHost) continue;
+      const hostnameOnly = candidateHost.split(":")[0] ?? candidateHost;
+      if (!isLocalHostname(hostnameOnly)) {
+        const proto = forwardedProto || parsedProtocol || "https";
+        return `${proto}://${candidateHost}`;
+      }
+    }
+
+    if (localFallbackOrigin) {
+      try {
+        const parsedFallback = new URL(localFallbackOrigin);
+        if (!isLocalHostname(parsedFallback.hostname)) {
+          return parsedFallback.origin;
+        }
+      } catch {
+        // ignore
+      }
     }
   }
 
   const appUrl = readEnv("APP_URL");
   if (appUrl) {
     try {
-      return new URL(appUrl).origin;
+      const parsedAppUrl = new URL(appUrl);
+      if (parsedAppUrl.protocol === "http:" || parsedAppUrl.protocol === "https:") {
+        return parsedAppUrl.origin;
+      }
     } catch {
       // ignore invalid APP_URL
     }
@@ -65,7 +129,7 @@ export function resolveSiteOrigin(requestOrUrl?: Request | string): string {
     return window.location.origin;
   }
 
-  return "http://localhost:3000";
+  return localFallbackOrigin || "http://localhost:3000";
 }
 
 export function buildAbsoluteUrl(origin: string, path: string): string {

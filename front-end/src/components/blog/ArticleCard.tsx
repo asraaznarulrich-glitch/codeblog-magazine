@@ -10,7 +10,7 @@ export function ArticleCard({ a, large = false }: { a: ArticleSummary; large?: b
   const authorName = a.author_name?.trim() || SITE_OWNER;
 
   return (
-    <article className="group">
+    <article className="group min-w-0">
       <Link to="/article/$slug" params={{ slug: a.slug }} className="block">
         <div
           className={`overflow-hidden border border-border/60 bg-accent/40 ${large ? "aspect-[16/9]" : "aspect-[4/3]"}`}
@@ -43,7 +43,7 @@ export function ArticleCard({ a, large = false }: { a: ArticleSummary; large?: b
             </p>
           )}
           <h3
-            className={`mt-2 font-serif leading-tight text-foreground transition-colors group-hover:text-primary ${large ? "text-3xl md:text-5xl" : "text-2xl"}`}
+            className={`mt-2 font-serif leading-tight text-foreground break-words transition-colors group-hover:text-primary ${large ? "text-2xl sm:text-3xl md:text-5xl" : "text-xl sm:text-2xl"}`}
           >
             {a.title}
           </h3>

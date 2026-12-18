@@ -32,14 +32,14 @@ const informationLinks = [
 export function SiteHeader() {
   return (
     <header className="border-b border-border bg-background">
-      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-4 sm:px-6 sm:py-5">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:px-6 sm:py-5">
         <Link
           to="/"
-          className="inline-flex items-center gap-2.5 justify-self-start whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          className="inline-flex min-w-0 items-center gap-2 justify-self-start whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:gap-2.5"
           aria-label="Codeblog — Retour à l'accueil du magazine"
         >
-          <BlogMark className="h-8 w-8 shrink-0" />
-          <span className="font-serif text-2xl tracking-tight text-foreground sm:text-3xl">
+          <BlogMark className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" />
+          <span className="font-serif text-xl tracking-tight text-foreground sm:text-3xl">
             Code<span className="text-primary">blog</span>
           </span>
         </Link>
@@ -49,7 +49,7 @@ export function SiteHeader() {
             <Button
               variant="outline"
               size="sm"
-              className="rounded-none border-border px-3 whitespace-nowrap sm:px-4"
+              className="shrink-0 rounded-none border-border px-3 whitespace-nowrap sm:px-4"
               aria-label="Ouvrir le menu"
             >
               <MenuIcon aria-hidden="true" />
@@ -57,7 +57,12 @@ export function SiteHeader() {
               <ChevronDown aria-hidden="true" className="text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="center" sideOffset={10} className="w-64 rounded-none p-2">
+          <DropdownMenuContent
+            align="center"
+            collisionPadding={16}
+            sideOffset={10}
+            className="w-64 max-w-[calc(100vw-2rem)] rounded-none p-2"
+          >
             <DropdownMenuLabel className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Explorer le blog
             </DropdownMenuLabel>
@@ -100,7 +105,7 @@ export function SiteHeader() {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className="justify-self-end" aria-hidden="true" />
+        <div className="hidden justify-self-end sm:block" aria-hidden="true" />
       </div>
     </header>
   );
@@ -108,8 +113,8 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-border bg-background">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-10 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
+    <footer className="mt-16 border-t border-border bg-background sm:mt-24">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground sm:px-6 sm:py-10 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <BlogMark className="h-6 w-6 shrink-0" />
           <div>
@@ -121,7 +126,10 @@ export function SiteFooter() {
             </p>
           </div>
         </div>
-        <nav aria-label="Navigation pied de page" className="flex flex-wrap gap-x-6 gap-y-2">
+        <nav
+          aria-label="Navigation pied de page"
+          className="flex flex-wrap gap-x-5 gap-y-2.5 sm:gap-x-6"
+        >
           <Link to="/categories" className="hover:text-primary">
             Catégories
           </Link>
@@ -150,7 +158,9 @@ export function SiteFooter() {
 }
 
 export function Page({ children }: { children: ReactNode }) {
-  return <main className="mx-auto max-w-6xl px-6 py-12">{children}</main>;
+  return (
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">{children}</main>
+  );
 }
 
 export function Prose({
@@ -163,14 +173,16 @@ export function Prose({
   children: ReactNode;
 }) {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16">
+    <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
       {breadcrumbs && (
         <div className="mb-6">
           <Breadcrumbs items={breadcrumbs} />
         </div>
       )}
-      <h1 className="font-serif text-5xl leading-tight text-foreground">{title}</h1>
-      <div className="mt-10 space-y-5 text-lg leading-relaxed text-foreground/85 [&_h2]:mt-10 [&_h2]:font-serif [&_h2]:text-2xl [&_h2]:text-foreground">
+      <h1 className="font-serif text-3xl leading-tight text-foreground break-words sm:text-4xl md:text-5xl">
+        {title}
+      </h1>
+      <div className="mt-8 space-y-5 text-base leading-relaxed text-foreground/85 sm:mt-10 sm:text-lg [&_h2]:mt-8 sm:[&_h2]:mt-10 [&_h2]:font-serif [&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:text-foreground">
         {children}
       </div>
     </main>

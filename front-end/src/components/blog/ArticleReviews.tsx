@@ -16,9 +16,7 @@ function StarDisplay({ rating }: { rating: number }) {
         <Star
           key={value}
           aria-hidden="true"
-          className={`h-4 w-4 ${
-            value <= rating ? "fill-primary text-primary" : "text-border"
-          }`}
+          className={`h-4 w-4 ${value <= rating ? "fill-primary text-primary" : "text-border"}`}
         />
       ))}
     </span>
@@ -207,14 +205,14 @@ export function ArticleReviews({
   return (
     <section
       aria-labelledby="reviews-heading"
-      className="mx-auto mt-16 max-w-2xl border-t border-border px-6 pt-12"
+      className="mx-auto mt-14 max-w-2xl border-t border-border px-4 pt-10 sm:mt-16 sm:px-6 sm:pt-12"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
             Retours des lecteurs
           </p>
-          <h2 id="reviews-heading" className="mt-2 font-serif text-3xl text-foreground">
+          <h2 id="reviews-heading" className="mt-2 font-serif text-2xl text-foreground sm:text-3xl">
             Avis ({reviews.length})
           </h2>
         </div>
@@ -226,10 +224,10 @@ export function ArticleReviews({
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-8 border border-border p-6">
+      <form onSubmit={handleSubmit} className="mt-8 border border-border p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
           <p className="font-serif text-xl text-foreground">Laisser un avis</p>
-          <div className="flex border border-border">
+          <div className="flex flex-wrap border border-border">
             <button
               type="button"
               onClick={() => setMode("written")}
@@ -372,7 +370,7 @@ export function ArticleReviews({
             </div>
 
             {recordedPreviewUrl && (
-              <audio controls src={recordedPreviewUrl} className="w-full" />
+              <audio controls src={recordedPreviewUrl} className="w-full max-w-full min-w-0" />
             )}
           </div>
         )}
@@ -409,29 +407,33 @@ export function ArticleReviews({
           reviews.map((review) => {
             const safeAudio = sanitizeSafeUrl(review.audio_url);
             return (
-              <article key={review.id} className="border-b border-border pb-6">
+              <article key={review.id} className="min-w-0 border-b border-border pb-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <strong className="font-medium text-foreground">
+                  <div className="flex min-w-0 flex-wrap items-center gap-3">
+                    <strong className="font-medium text-foreground break-words">
                       {review.author_first_name}
                     </strong>
                     <StarDisplay rating={review.rating} />
                   </div>
-                  <time
-                    dateTime={review.created_at}
-                    className="text-xs text-muted-foreground"
-                  >
+                  <time dateTime={review.created_at} className="text-xs text-muted-foreground">
                     {formatDate(review.created_at)}
                   </time>
                 </div>
 
                 {review.body && (
-                  <p className="mt-3 text-base leading-relaxed text-foreground/85">{review.body}</p>
+                  <p className="mt-3 text-base leading-relaxed text-foreground/85 break-words">
+                    {review.body}
+                  </p>
                 )}
 
                 {safeAudio && (
-                  <div className="mt-3">
-                    <audio controls preload="metadata" src={safeAudio} className="w-full" />
+                  <div className="mt-3 min-w-0">
+                    <audio
+                      controls
+                      preload="metadata"
+                      src={safeAudio}
+                      className="w-full max-w-full min-w-0"
+                    />
                   </div>
                 )}
 
@@ -440,7 +442,7 @@ export function ArticleReviews({
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
                       Réponse de la rédaction
                     </p>
-                    <p className="mt-1 text-sm leading-relaxed text-foreground/90">
+                    <p className="mt-1 text-sm leading-relaxed text-foreground/90 break-words">
                       {review.author_reply}
                     </p>
                   </div>
