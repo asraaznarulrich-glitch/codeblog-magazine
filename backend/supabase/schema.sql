@@ -108,20 +108,33 @@ alter table public.articles enable row level security;
 alter table public.article_attachments enable row level security;
 alter table public.article_reviews enable row level security;
 
--- Lecture publique des catégories, articles publiés et pièces jointes d'articles publiés
+-- Le rôle admin doit être défini dans app_metadata par un administrateur Supabase.
+-- Les utilisateurs ordinaires ne peuvent donc pas s'accorder eux-mêmes les droits.
+create or replace function public.is_blog_admin()
+returns boolean
+language sql
+stable
+as $$
+  select coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false);
+$$;
+
+-- Lecture publique des catégories, articles publiés et pièces jointes publiées.
 drop policy if exists "Lecture publique categories" on public.categories;
 create policy "Lecture publique categories"
   on public.categories for select
+  to anon, authenticated
   using (true);
 
 drop policy if exists "Lecture publique articles publies" on public.articles;
 create policy "Lecture publique articles publies"
   on public.articles for select
+  to anon, authenticated
   using (status = 'published');
 
 drop policy if exists "Lecture publique pieces jointes" on public.article_attachments;
 create policy "Lecture publique pieces jointes"
   on public.article_attachments for select
+  to anon, authenticated
   using (
     exists (
       select 1 from public.articles a
@@ -129,7 +142,7 @@ create policy "Lecture publique pieces jointes"
     )
   );
 
--- Publication directe d'avis par les lecteurs (sans lecture directe de la colonne gmail)
+-- Publication publique des avis; la colonne Gmail reste inaccessible publiquement.
 drop policy if exists "Publication avis lecteur" on public.article_reviews;
 create policy "Publication avis lecteur"
   on public.article_reviews for insert
@@ -141,34 +154,34 @@ create policy "Publication avis lecteur"
     )
   );
 
--- Accès complet réservé à l'auteur authentifié via Supabase Auth
+-- Administration réservée aux comptes dont app_metadata.role vaut "admin".
 drop policy if exists "Gestion auteur categories" on public.categories;
 create policy "Gestion auteur categories"
   on public.categories for all
   to authenticated
-  using (true)
-  with check (true);
+  using (public.is_blog_admin())
+  with check (public.is_blog_admin());
 
 drop policy if exists "Gestion auteur articles" on public.articles;
 create policy "Gestion auteur articles"
   on public.articles for all
   to authenticated
-  using (true)
-  with check (true);
+  using (public.is_blog_admin())
+  with check (public.is_blog_admin());
 
 drop policy if exists "Gestion auteur pieces jointes" on public.article_attachments;
 create policy "Gestion auteur pieces jointes"
   on public.article_attachments for all
   to authenticated
-  using (true)
-  with check (true);
+  using (public.is_blog_admin())
+  with check (public.is_blog_admin());
 
 drop policy if exists "Gestion auteur avis" on public.article_reviews;
 create policy "Gestion auteur avis"
   on public.article_reviews for all
   to authenticated
-  using (true)
-  with check (true);
+  using (public.is_blog_admin())
+  with check (public.is_blog_admin());
 
 -- 6. Bucket de stockage public pour les médias, pièces jointes et avis vocaux
 insert into storage.buckets (id, name, public)
