@@ -197,7 +197,7 @@ drop policy if exists "Upload auteur blog-media" on storage.objects;
 create policy "Upload auteur blog-media"
   on storage.objects for insert
   to authenticated
-  with check (bucket_id = 'blog-media');
+  with check (bucket_id = 'blog-media' and public.is_blog_admin());
 
 drop policy if exists "Upload avis vocaux blog-media" on storage.objects;
 create policy "Upload avis vocaux blog-media"
@@ -209,4 +209,4 @@ drop policy if exists "Suppression auteur blog-media" on storage.objects;
 create policy "Suppression auteur blog-media"
   on storage.objects for delete
   to authenticated
-  using (bucket_id = 'blog-media');
+  using (bucket_id = 'blog-media' and public.is_blog_admin());
