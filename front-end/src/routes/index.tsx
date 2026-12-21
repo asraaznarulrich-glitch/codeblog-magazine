@@ -10,9 +10,9 @@ import { buildSeoHead, resolveOriginFromMatches } from "@/lib/seo";
 export const Route = createFileRoute("/")({
   head: ({ matches }) =>
     buildSeoHead({
-      title: "Codeblog — Magazine numérique du code",
+      title: "Codeblog — Le magazine du développement web et du numérique",
       description:
-        "Découvrez les articles éditoriaux, guides techniques, références web et ressources sur le code publiés en français sur Codeblog.",
+        "Explorez le développement web, le code et les outils numériques avec des guides pratiques, des analyses accessibles et des ressources fiables en français.",
       path: "/",
       origin: resolveOriginFromMatches(matches),
       includeSiteNameSuffix: false,
