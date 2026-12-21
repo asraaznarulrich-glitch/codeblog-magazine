@@ -1,24 +1,15 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
-  "name": "codeblog-frontend",
+  "name": "10143610-codeblog",
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true,
   },
-  // Remarque : les champs `main`, `assets`, `no_bundle` et `rules` sont générés
-  // automatiquement par Nitro lors de `npm run build:cloudflare` dans
-  // `front-end/.output/server/wrangler.json`.
-  //
-  // Domaine personnalisé du site public (optionnel) :
-  // "routes": [
-  //   { "pattern": "votre-domaine.fr", "custom_domain": true }
-  // ],
-  //
-  // Variables publiques d'exécution (optionnel — préférez le tableau de bord
-  // Cloudflare pour gérer les variables par environnement) :
-  // "vars": {
-  //   "SITE_URL": "https://votre-domaine.fr",
-  //   "BACKEND_URL": "https://api.votre-domaine.fr"
-  // }
+  "vars": {
+    "SITE_URL": "https://10143610-codeblog.asraaznarulrich.workers.dev",
+    "BACKEND_URL": "https://codeblog-blog.asraaznarulrich.workers.dev",
+  },
+  // Les champs main, assets et rules sont générés par Nitro dans
+  // front-end/.output/server/wrangler.json pendant le build Cloudflare.
 }
