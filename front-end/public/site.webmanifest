@@ -1,23 +1,18 @@
 {
   "name": "Codeblog — Magazine numérique",
   "short_name": "Codeblog",
-  "description": "Articles éditoriaux, guides techniques et ressources sur le développement logiciel, en français.",
+  "description": "Magazine francophone du développement web et du numérique : guides pratiques, code, outils, analyses et ressources pour apprendre et créer.",
   "lang": "fr",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#1d4ed8",
+  "background_color": "#F4F3EF",
+  "theme_color": "#101827",
   "icons": [
     {
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
-    },
-    {
-      "src": "/favicon.ico",
-      "sizes": "48x48",
-      "type": "image/x-icon"
     }
   ]
 }
