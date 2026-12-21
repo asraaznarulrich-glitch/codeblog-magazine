@@ -65,9 +65,9 @@ export function ArticleCard({ a, large = false }: { a: ArticleSummary; large?: b
 
 export function EmptyState({ title, text }: { title: string; text: string }) {
   return (
-    <div className="border-y border-border py-20 text-center">
-      <h2 className="font-serif text-3xl text-foreground">{title}</h2>
-      <p className="mx-auto mt-3 max-w-md text-muted-foreground">{text}</p>
+    <div className="border-y border-border px-4 py-14 text-center sm:py-20">
+      <h2 className="font-serif text-2xl text-foreground break-words sm:text-3xl">{title}</h2>
+      <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground sm:text-base">{text}</p>
     </div>
   );
 }

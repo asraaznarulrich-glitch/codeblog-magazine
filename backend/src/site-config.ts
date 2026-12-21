@@ -34,6 +34,17 @@ export function getConfiguredProductionUrl(): string {
   }
 }
 
+export function getConfiguredBackendUrl(): string {
+  const raw = readEnv("BACKEND_URL") || readEnv("VITE_BACKEND_URL");
+  if (!raw) return "";
+  try {
+    const u = new URL(raw.startsWith("http") ? raw : `https://${raw}`);
+    return u.origin;
+  } catch {
+    return "";
+  }
+}
+
 export const IS_PRODUCTION_DOMAIN_CONFIGURED = Boolean(getConfiguredProductionUrl());
 
 function isLocalHostname(hostname: string): boolean {

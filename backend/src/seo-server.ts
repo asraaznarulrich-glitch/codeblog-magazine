@@ -1,5 +1,8 @@
 import { getPublishedSitemapData } from "./articles";
+import { supabase } from "./supabase";
 import { buildAbsoluteUrl, resolveSiteOrigin, SITE_DESCRIPTION, SITE_NAME } from "./site-config";
+
+type AppSupabaseClient = typeof supabase;
 
 function escapeXml(value: string): string {
   return value
@@ -16,10 +19,13 @@ function toIsoDate(value: string | null | undefined): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-export async function generateSitemapXml(requestOrOrigin?: Request | string): Promise<string> {
+export async function generateSitemapXml(
+  requestOrOrigin?: Request | string,
+  client: AppSupabaseClient = supabase,
+): Promise<string> {
   const origin = resolveSiteOrigin(requestOrOrigin);
 
-  const { articles, categories } = await getPublishedSitemapData();
+  const { articles, categories } = await getPublishedSitemapData(client);
 
   const staticRoutes = [
     { path: "/", changefreq: "daily", priority: "1.0" },
@@ -92,9 +98,12 @@ export async function generateSitemapXml(requestOrOrigin?: Request | string): Pr
   ].join("\n");
 }
 
-export async function generateRssXml(requestOrOrigin?: Request | string): Promise<string> {
+export async function generateRssXml(
+  requestOrOrigin?: Request | string,
+  client: AppSupabaseClient = supabase,
+): Promise<string> {
   const origin = resolveSiteOrigin(requestOrOrigin);
-  const { articles } = await getPublishedSitemapData();
+  const { articles } = await getPublishedSitemapData(client);
   const homeUrl = buildAbsoluteUrl(origin, "/");
   const rssUrl = buildAbsoluteUrl(origin, "/rss.xml");
 

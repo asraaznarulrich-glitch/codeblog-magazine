@@ -32,7 +32,7 @@ const informationLinks = [
 export function SiteHeader() {
   return (
     <header className="border-b border-border bg-background">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:px-6 sm:py-5">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 pt-[max(0.875rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-3.5 pl-[max(1rem,env(safe-area-inset-left))] sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:py-5 sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
         <Link
           to="/"
           className="inline-flex min-w-0 items-center gap-2 justify-self-start whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:gap-2.5"
@@ -114,7 +114,7 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-border bg-background sm:mt-24">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground sm:px-6 sm:py-10 md:flex-row md:items-center md:justify-between">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 pt-8 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(2rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-sm text-muted-foreground sm:py-10 sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <BlogMark className="h-6 w-6 shrink-0" />
           <div>
@@ -159,7 +159,9 @@ export function SiteFooter() {
 
 export function Page({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">{children}</main>
+    <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 py-8 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sm:py-12 sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
+      {children}
+    </main>
   );
 }
 
@@ -173,7 +175,7 @@ export function Prose({
   children: ReactNode;
 }) {
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
+    <main className="mx-auto w-full min-w-0 max-w-2xl flex-1 py-10 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sm:py-16 sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
       {breadcrumbs && (
         <div className="mb-6">
           <Breadcrumbs items={breadcrumbs} />
@@ -182,7 +184,7 @@ export function Prose({
       <h1 className="font-serif text-3xl leading-tight text-foreground break-words sm:text-4xl md:text-5xl">
         {title}
       </h1>
-      <div className="mt-8 space-y-5 text-base leading-relaxed text-foreground/85 sm:mt-10 sm:text-lg [&_h2]:mt-8 sm:[&_h2]:mt-10 [&_h2]:font-serif [&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:text-foreground">
+      <div className="mt-8 space-y-5 text-base leading-relaxed text-foreground/85 break-words sm:mt-10 sm:text-lg [&_h2]:mt-8 sm:[&_h2]:mt-10 [&_h2]:font-serif [&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:text-foreground">
         {children}
       </div>
     </main>

@@ -81,15 +81,15 @@ export const Route = createFileRoute("/article/$slug")({
   },
   component: ArticlePage,
   notFoundComponent: () => (
-    <main className="mx-auto max-w-2xl px-6 py-24 text-center">
-      <h1 className="font-serif text-4xl">Article introuvable</h1>
+    <main className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6 sm:py-24">
+      <h1 className="font-serif text-3xl sm:text-4xl">Article introuvable</h1>
       <Link to="/" className="mt-6 inline-block text-primary hover:underline">
         Retour à l'accueil
       </Link>
     </main>
   ),
   errorComponent: () => (
-    <main className="mx-auto max-w-2xl px-6 py-24 text-center font-serif text-3xl">
+    <main className="mx-auto max-w-2xl px-4 py-16 text-center font-serif text-2xl sm:px-6 sm:py-24 sm:text-3xl">
       Cet article n'a pas pu être chargé.
     </main>
   ),
@@ -131,7 +131,9 @@ function ArticlePage() {
           {a.title}
         </h1>
         {a.excerpt && (
-          <p className="mt-5 text-lg text-muted-foreground sm:mt-6 sm:text-xl">{a.excerpt}</p>
+          <p className="mt-5 text-lg text-muted-foreground break-words sm:mt-6 sm:text-xl">
+            {a.excerpt}
+          </p>
         )}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <span>

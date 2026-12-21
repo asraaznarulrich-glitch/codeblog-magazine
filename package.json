@@ -9,9 +9,22 @@
   ],
   "scripts": {
     "dev": "vite dev --config front-end/vite.config.ts --host 0.0.0.0 --port 3000",
+    "dev:backend": "npm --prefix backend run dev",
     "build": "npm --prefix front-end run build",
     "build:dev": "npm --prefix front-end run build:dev",
+    "build:frontend": "npm --prefix front-end run build:cloudflare",
+    "build:frontend-pages": "npm --prefix front-end run build:cloudflare-pages",
+    "build:cloudflare": "npm --prefix front-end run build:cloudflare",
+    "build:cloudflare-pages": "npm --prefix front-end run build:cloudflare-pages",
     "preview": "npm --prefix front-end run preview",
+    "preview:frontend": "wrangler dev --config front-end/.output/server/wrangler.json --port 8788",
+    "preview:cloudflare": "wrangler dev --config front-end/.output/server/wrangler.json --port 8788",
+    "dry-run:backend": "npm --prefix backend run dry-run",
+    "deploy:backend": "npm --prefix backend run deploy",
+    "deploy:frontend": "npm --prefix front-end run deploy:cloudflare",
+    "deploy:frontend-pages": "npm --prefix front-end run deploy:cloudflare-pages",
+    "deploy:cloudflare": "npm run deploy:frontend",
+    "deploy:cloudflare-pages": "npm run deploy:frontend-pages",
     "start": "npm --prefix front-end run start",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -79,6 +92,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@eslint/js": "^9.32.0",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.0.0",
@@ -98,6 +112,7 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.73.0",
     "vite": "8.1.7",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "wrangler": "^4.176.1"
   }
 }

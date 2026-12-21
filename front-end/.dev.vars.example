@@ -1,0 +1,15 @@
+# Copiez ce fichier en `front-end/.dev.vars` (ignoré par Git) pour tester le front-end
+# en local avec `npm run preview:frontend`.
+# Ne placez jamais de clé `service_role` ni de secret privé dans les variables `VITE_*`.
+
+# URL publique du site front-end (canoniques, Open Graph, JSON-LD, sitemap, RSS)
+SITE_URL=http://localhost:8788
+VITE_SITE_URL=http://localhost:8788
+
+# URL du Worker backend Cloudflare séparé (ex. http://localhost:8787 en local ou https://api.votre-domaine.fr)
+BACKEND_URL=http://localhost:8787
+VITE_BACKEND_URL=http://localhost:8787
+
+# Projet Supabase externe (clé publishable uniquement)
+VITE_SUPABASE_URL=https://votre-projet.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_votre_cle

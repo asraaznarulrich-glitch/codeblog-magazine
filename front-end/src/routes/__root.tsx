@@ -88,8 +88,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+        { name: "color-scheme", content: "light" },
         { name: "format-detection", content: "telephone=no" },
         { name: "theme-color", content: "#1d4ed8" },
+        { name: "mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-title", content: "Codeblog" },
         { title: SITE_TITLE },
         { name: "description", content: SITE_DESCRIPTION },
         { name: "author", content: SITE_OWNER },

@@ -30,9 +30,12 @@
  */
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces", Georgia, serif;
-  --font-body: "Source Serif 4", Georgia, serif;
+  --font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans",
+    ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, "Noto Serif", "Liberation Serif", "Times New Roman", serif;
+  --font-body:
+    "Source Serif 4", Georgia, "Noto Serif", "Liberation Serif", "Times New Roman", serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -154,6 +157,7 @@
 
   html {
     overflow-x: clip;
+    scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
@@ -163,10 +167,22 @@
     min-height: 100dvh;
     flex-direction: column;
     overflow-x: clip;
+    overflow-wrap: break-word;
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  img,
+  picture,
+  svg,
+  video,
+  canvas,
+  iframe {
+    max-width: 100%;
   }
 
   button,
@@ -176,11 +192,29 @@
   textarea {
     touch-action: manipulation;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
 }
 
 @media (max-width: 767px) {
-  select {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
     font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

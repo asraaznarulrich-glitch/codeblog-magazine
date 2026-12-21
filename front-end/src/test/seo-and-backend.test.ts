@@ -3,6 +3,7 @@ import { sanitizeArticleHtml, sanitizeSafeUrl } from "@backend/sanitize";
 import { formatFileSize, isGmail, slugify } from "@backend/articles";
 import { generateRobotsTxt, generateRssXml, generateSitemapXml } from "@backend/seo-server";
 import { buildAbsoluteUrl, resolveSiteOrigin } from "@backend/site-config";
+import backendWorker from "@backend/worker";
 import { EDITORIAL_PILLARS, VERIFIED_WEB_RESOURCES } from "@backend/editorial-references";
 import {
   buildBlogPostingJsonLd,
@@ -204,6 +205,60 @@ describe("Technical SEO, Structured Data & Backend Security", () => {
         process.env["APP_URL"] = prevAppUrl;
       }
     }
+  });
+
+  it("serves standalone Cloudflare backend Worker health, CORS, SEO feeds, and 404 routes", async () => {
+    const workerEnv = {
+      SITE_URL: "https://codeblog.fr",
+      ALLOWED_ORIGINS: "https://codeblog.fr",
+    };
+
+    const healthRes = await backendWorker.fetch(
+      new Request("https://api.codeblog.fr/health"),
+      workerEnv,
+    );
+    expect(healthRes.status).toBe(200);
+    const healthJson = (await healthRes.json()) as { status: string; service: string };
+    expect(healthJson.status).toBe("ok");
+    expect(healthJson.service).toBe("codeblog-backend");
+
+    const preflightRes = await backendWorker.fetch(
+      new Request("https://api.codeblog.fr/api/articles", {
+        method: "OPTIONS",
+        headers: { Origin: "https://codeblog.fr" },
+      }),
+      workerEnv,
+    );
+    expect(preflightRes.status).toBe(204);
+    expect(preflightRes.headers.get("Access-Control-Allow-Origin")).toBe("https://codeblog.fr");
+
+    const sitemapRes = await backendWorker.fetch(
+      new Request("https://api.codeblog.fr/api/sitemap.xml"),
+      workerEnv,
+    );
+    expect(sitemapRes.status).toBe(200);
+    const sitemapText = await sitemapRes.text();
+    expect(sitemapText).toContain("<loc>https://codeblog.fr/</loc>");
+
+    const rssRes = await backendWorker.fetch(
+      new Request("https://api.codeblog.fr/api/rss.xml"),
+      workerEnv,
+    );
+    expect(rssRes.status).toBe(200);
+    expect(await rssRes.text()).toContain("https://codeblog.fr/rss.xml");
+
+    const robotsRes = await backendWorker.fetch(
+      new Request("https://api.codeblog.fr/api/robots.txt"),
+      workerEnv,
+    );
+    expect(robotsRes.status).toBe(200);
+    expect(await robotsRes.text()).toContain("Sitemap: https://codeblog.fr/sitemap.xml");
+
+    const notFoundRes = await backendWorker.fetch(
+      new Request("https://api.codeblog.fr/api/unknown"),
+      workerEnv,
+    );
+    expect(notFoundRes.status).toBe(404);
   });
 
   it("validates Gmail addresses and formats attachment file sizes", () => {

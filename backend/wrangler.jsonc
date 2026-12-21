@@ -1,0 +1,21 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "codeblog-backend",
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+  },
+  // Domaine personnalisé pour l'API backend (optionnel) :
+  // "routes": [
+  //   { "pattern": "api.votre-domaine.fr", "custom_domain": true }
+  // ],
+  //
+  // Variables publiques d'exécution (recommandé : les définir dans le tableau de bord
+  // Cloudflare Workers ou via `wrangler secret put` pour tout secret) :
+  // "vars": {
+  //   "SITE_URL": "https://votre-domaine.fr",
+  //   "ALLOWED_ORIGINS": "https://votre-domaine.fr,https://www.votre-domaine.fr"
+  // }
+}

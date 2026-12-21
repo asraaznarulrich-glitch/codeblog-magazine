@@ -68,130 +68,156 @@ async function safeWithFallback<T>(
   }
 }
 
+type AppSupabaseClient = typeof supabase;
+
+export async function fetchLatestArticles(
+  client: AppSupabaseClient = supabase,
+): Promise<ArticleSummary[]> {
+  return safeWithFallback<ArticleSummary[]>(
+    () =>
+      client
+        .from("articles")
+        .select(SUMMARY_EXTENDED)
+        .eq("status", "published")
+        .order("published_at", { ascending: false })
+        .limit(13),
+    () =>
+      client
+        .from("articles")
+        .select(SUMMARY_CORE)
+        .eq("status", "published")
+        .order("published_at", { ascending: false })
+        .limit(13),
+    [],
+  );
+}
+
+export async function fetchArticleBySlug(
+  slug: string,
+  client: AppSupabaseClient = supabase,
+): Promise<Article | null> {
+  return safeWithFallback<Article | null>(
+    () =>
+      client
+        .from("articles")
+        .select(`${SUMMARY_EXTENDED}, content`)
+        .eq("slug", slug)
+        .eq("status", "published")
+        .maybeSingle(),
+    () =>
+      client
+        .from("articles")
+        .select(`${SUMMARY_CORE}, content`)
+        .eq("slug", slug)
+        .eq("status", "published")
+        .maybeSingle(),
+    null,
+  );
+}
+
+export async function fetchCategories(client: AppSupabaseClient = supabase): Promise<Category[]> {
+  return safe<Category[]>(client.from("categories").select("id, name, slug").order("name"), []);
+}
+
+export async function fetchCategoryWithArticles(
+  slug: string,
+  client: AppSupabaseClient = supabase,
+): Promise<{ category: Category | null; articles: ArticleSummary[] }> {
+  const cat = await safe<Category | null>(
+    client.from("categories").select("id, name, slug").eq("slug", slug).maybeSingle(),
+    null,
+  );
+  if (!cat) return { category: null, articles: [] as ArticleSummary[] };
+  const articles = await safeWithFallback<ArticleSummary[]>(
+    () =>
+      client
+        .from("articles")
+        .select(SUMMARY_EXTENDED)
+        .eq("status", "published")
+        .eq("category_id", cat.id)
+        .order("published_at", { ascending: false }),
+    () =>
+      client
+        .from("articles")
+        .select(SUMMARY_CORE)
+        .eq("status", "published")
+        .eq("category_id", cat.id)
+        .order("published_at", { ascending: false }),
+    [],
+  );
+  return { category: cat, articles };
+}
+
+export async function fetchSearchArticles(
+  q: string,
+  client: AppSupabaseClient = supabase,
+): Promise<ArticleSummary[]> {
+  if (q.trim().length < 2) return [];
+  const cleaned = q.replace(/[%,()]/g, " ");
+  return safeWithFallback<ArticleSummary[]>(
+    () =>
+      client
+        .from("articles")
+        .select(SUMMARY_EXTENDED)
+        .eq("status", "published")
+        .or(`title.ilike.%${cleaned}%,excerpt.ilike.%${cleaned}%`)
+        .limit(30),
+    () =>
+      client
+        .from("articles")
+        .select(SUMMARY_CORE)
+        .eq("status", "published")
+        .or(`title.ilike.%${cleaned}%,excerpt.ilike.%${cleaned}%`)
+        .limit(30),
+    [],
+  );
+}
+
 export const latestArticlesQuery = () =>
   queryOptions({
     queryKey: ["articles", "latest"],
-    queryFn: () =>
-      safeWithFallback<ArticleSummary[]>(
-        () =>
-          supabase
-            .from("articles")
-            .select(SUMMARY_EXTENDED)
-            .eq("status", "published")
-            .order("published_at", { ascending: false })
-            .limit(13),
-        () =>
-          supabase
-            .from("articles")
-            .select(SUMMARY_CORE)
-            .eq("status", "published")
-            .order("published_at", { ascending: false })
-            .limit(13),
-        [],
-      ),
+    queryFn: () => fetchLatestArticles(),
   });
 
 export const articleQuery = (slug: string) =>
   queryOptions({
     queryKey: ["article", slug],
-    queryFn: () =>
-      safeWithFallback<Article | null>(
-        () =>
-          supabase
-            .from("articles")
-            .select(`${SUMMARY_EXTENDED}, content`)
-            .eq("slug", slug)
-            .eq("status", "published")
-            .maybeSingle(),
-        () =>
-          supabase
-            .from("articles")
-            .select(`${SUMMARY_CORE}, content`)
-            .eq("slug", slug)
-            .eq("status", "published")
-            .maybeSingle(),
-        null,
-      ),
+    queryFn: () => fetchArticleBySlug(slug),
   });
 
 export const categoriesQuery = () =>
   queryOptions({
     queryKey: ["categories"],
-    queryFn: () =>
-      safe<Category[]>(supabase.from("categories").select("id, name, slug").order("name"), []),
+    queryFn: () => fetchCategories(),
   });
 
 export const categoryArticlesQuery = (slug: string) =>
   queryOptions({
     queryKey: ["categorie", slug],
-    queryFn: async () => {
-      const cat = await safe<Category | null>(
-        supabase.from("categories").select("id, name, slug").eq("slug", slug).maybeSingle(),
-        null,
-      );
-      if (!cat) return { category: null, articles: [] as ArticleSummary[] };
-      const articles = await safeWithFallback<ArticleSummary[]>(
-        () =>
-          supabase
-            .from("articles")
-            .select(SUMMARY_EXTENDED)
-            .eq("status", "published")
-            .eq("category_id", cat.id)
-            .order("published_at", { ascending: false }),
-        () =>
-          supabase
-            .from("articles")
-            .select(SUMMARY_CORE)
-            .eq("status", "published")
-            .eq("category_id", cat.id)
-            .order("published_at", { ascending: false }),
-        [],
-      );
-      return { category: cat, articles };
-    },
+    queryFn: () => fetchCategoryWithArticles(slug),
   });
 
 export const searchQuery = (q: string) =>
   queryOptions({
     queryKey: ["recherche", q],
-    queryFn: () => {
-      if (q.trim().length < 2) return Promise.resolve([] as ArticleSummary[]);
-      const cleaned = q.replace(/[%,()]/g, " ");
-      return safeWithFallback<ArticleSummary[]>(
-        () =>
-          supabase
-            .from("articles")
-            .select(SUMMARY_EXTENDED)
-            .eq("status", "published")
-            .or(`title.ilike.%${cleaned}%,excerpt.ilike.%${cleaned}%`)
-            .limit(30),
-        () =>
-          supabase
-            .from("articles")
-            .select(SUMMARY_CORE)
-            .eq("status", "published")
-            .or(`title.ilike.%${cleaned}%,excerpt.ilike.%${cleaned}%`)
-            .limit(30),
-        [],
-      );
-    },
+    queryFn: () => fetchSearchArticles(q),
   });
 
-export async function getPublishedSitemapData(): Promise<{
+export async function getPublishedSitemapData(client: AppSupabaseClient = supabase): Promise<{
   articles: ArticleSummary[];
   categories: Category[];
 }> {
   const [articles, categories] = await Promise.all([
     safeWithFallback<ArticleSummary[]>(
       () =>
-        supabase
+        client
           .from("articles")
           .select(SUMMARY_EXTENDED)
           .eq("status", "published")
           .order("published_at", { ascending: false })
           .limit(1000),
       () =>
-        supabase
+        client
           .from("articles")
           .select(SUMMARY_CORE)
           .eq("status", "published")
@@ -199,7 +225,7 @@ export async function getPublishedSitemapData(): Promise<{
           .limit(1000),
       [],
     ),
-    safe<Category[]>(supabase.from("categories").select("id, name, slug").order("name"), []),
+    safe<Category[]>(client.from("categories").select("id, name, slug").order("name"), []),
   ]);
 
   return { articles, categories };
@@ -229,38 +255,48 @@ export type ArticleReview = {
   created_at: string;
 };
 
+export async function fetchArticleAttachments(
+  articleId: string,
+  client: AppSupabaseClient = supabase,
+): Promise<ArticleAttachment[]> {
+  if (!articleId) return [];
+  return safe<ArticleAttachment[]>(
+    client
+      .from("article_attachments")
+      .select("id, article_id, title, file_url, file_type, mime_type, size_bytes, created_at")
+      .eq("article_id", articleId)
+      .order("created_at", { ascending: true }),
+    [],
+  );
+}
+
+export async function fetchArticleReviews(
+  articleId: string,
+  client: AppSupabaseClient = supabase,
+): Promise<ArticleReview[]> {
+  if (!articleId) return [];
+  return safe<ArticleReview[]>(
+    client
+      .from("public_article_reviews")
+      .select(
+        "id, article_id, author_first_name, rating, body, audio_url, audio_duration_seconds, author_reply, replied_at, created_at",
+      )
+      .eq("article_id", articleId)
+      .order("created_at", { ascending: false }),
+    [],
+  );
+}
+
 export const articleAttachmentsQuery = (articleId: string) =>
   queryOptions({
     queryKey: ["article-attachments", articleId],
-    queryFn: () => {
-      if (!articleId) return Promise.resolve([] as ArticleAttachment[]);
-      return safe<ArticleAttachment[]>(
-        supabase
-          .from("article_attachments")
-          .select("id, article_id, title, file_url, file_type, mime_type, size_bytes, created_at")
-          .eq("article_id", articleId)
-          .order("created_at", { ascending: true }),
-        [],
-      );
-    },
+    queryFn: () => fetchArticleAttachments(articleId),
   });
 
 export const articleReviewsQuery = (articleId: string) =>
   queryOptions({
     queryKey: ["article-reviews", articleId],
-    queryFn: () => {
-      if (!articleId) return Promise.resolve([] as ArticleReview[]);
-      return safe<ArticleReview[]>(
-        supabase
-          .from("public_article_reviews")
-          .select(
-            "id, article_id, author_first_name, rating, body, audio_url, audio_duration_seconds, author_reply, replied_at, created_at",
-          )
-          .eq("article_id", articleId)
-          .order("created_at", { ascending: false }),
-        [],
-      );
-    },
+    queryFn: () => fetchArticleReviews(articleId),
   });
 
 export function formatDate(d: string | null | undefined) {

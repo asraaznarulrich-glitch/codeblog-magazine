@@ -1,0 +1,13 @@
+# Copiez ce fichier en `backend/.dev.vars` (ignoré par Git) pour tester le Worker backend
+# en local avec `npm run dev:backend`.
+# Ne placez jamais de clé `service_role` Supabase dans ce projet public si elle n'est pas nécessaire.
+
+# URL publique du front-end (utilisée dans sitemap.xml, rss.xml et robots.txt)
+SITE_URL=http://localhost:8787
+
+# Origines autorisées pour CORS (séparées par des virgules)
+ALLOWED_ORIGINS=http://localhost:3000,http://localhost:8787
+
+# Projet Supabase externe (clé publishable uniquement)
+SUPABASE_URL=https://votre-projet.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_votre_cle

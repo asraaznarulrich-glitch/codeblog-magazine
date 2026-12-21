@@ -44,9 +44,19 @@ npm run dev
 
 Scripts disponibles depuis la racine :
 
-- `npm run dev` : lance le serveur de développement Vite + TanStack Start sur le port 3000
+- `npm run dev` : lance le front-end en développement Vite + TanStack Start sur le port 3000
+- `npm run dev:backend` : lance le Worker backend Cloudflare en local avec Wrangler (port 8787)
 - `npm run build` : compile l'application client et le serveur SSR Node.js dans `front-end/.output/`
-- `npm start` : démarre le serveur de production Node.js (`node .output/server/index.mjs`)
+- `npm run build:frontend` : compile le front-end pour **Cloudflare Workers** (`codeblog-frontend`)
+- `npm run build:frontend-pages` : compile le front-end pour **Cloudflare Pages** (`front-end/dist`)
+- `npm run dry-run:backend` : valide le bundle du Worker backend (`codeblog-backend`)
+- `npm run deploy:backend` : déploie le Worker backend indépendamment sur Cloudflare
+- `npm run deploy:frontend` : déploie le front-end indépendamment sur Cloudflare Workers
+- `npm run start` : démarre le serveur de production Node.js (`node .output/server/index.mjs`)
 - `npm run lint` : vérifie le code des deux dossiers avec ESLint et Prettier
 - `npm run format` : formate tout le dépôt avec Prettier
 - `npm test` : exécute la suite de tests Vitest
+
+## Hébergement séparé sur Cloudflare
+
+Consultez le guide complet **[`CLOUDFLARE.md`](./CLOUDFLARE.md)** pour déployer **`backend/`** et **`front-end/`** sur deux services Cloudflare distincts (`codeblog-backend` et `codeblog-frontend`), avec leurs configurations Wrangler, variables d'environnement, CORS, domaines personnalisés, Supabase Auth et workflows GitHub Actions.

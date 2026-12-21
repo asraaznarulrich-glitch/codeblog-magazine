@@ -20,6 +20,10 @@ export const SUPABASE_PUBLISHABLE_KEY =
   readViteOrProcessEnv("VITE_SUPABASE_PUBLISHABLE_KEY") ||
   "sb_publishable_giiyB6u5W0d0YtxAwBO3Qw_NEQYSDW4";
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: { persistSession: typeof window !== "undefined" },
-});
+export function createSupabaseClient(url?: string, key?: string) {
+  return createClient(url?.trim() || SUPABASE_URL, key?.trim() || SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: typeof window !== "undefined" },
+  });
+}
+
+export const supabase = createSupabaseClient();
