@@ -4,7 +4,7 @@
 export const SITE_NAME = "Codeblog";
 export const SITE_TITLE = "Codeblog — Magazine numérique";
 export const SITE_DESCRIPTION =
-  "Articles éditoriaux, guides techniques, code et ressources numériques en français.";
+  "Magazine francophone du développement web et du numérique : guides pratiques, code, outils, analyses et ressources pour apprendre et créer.";
 export const CONTACT_EMAIL = "patnercodeblog@gmail.com";
 export const SITE_OWNER = "Aznar Ulrich";
 export const LAST_UPDATE = "13 décembre 2026";
@@ -89,11 +89,7 @@ export function resolveSiteOrigin(requestOrUrl?: Request | string): string {
       const parsed = new URL(requestOrUrl.url);
       if (parsed.protocol === "http:" || parsed.protocol === "https:") {
         parsedProtocol = parsed.protocol === "http:" ? "http" : "https";
-        if (!isLocalHostname(parsed.hostname)) {
-          localFallbackOrigin = parsed.origin;
-        } else {
-          localFallbackOrigin = parsed.origin;
-        }
+        localFallbackOrigin = parsed.origin;
       }
     } catch {
       // ignore invalid URL
