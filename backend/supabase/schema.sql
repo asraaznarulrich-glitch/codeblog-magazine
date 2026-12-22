@@ -245,20 +245,3 @@ create policy "Suppression auteur blog-media"
   to authenticated
   using (bucket_id = 'blog-media' and public.is_blog_admin());
 
-
--- Anonymous reading time; inserts are public, reads are admin-only.
-create table if not exists public.article_reading_sessions (
-  id uuid primary key default gen_random_uuid(),
-  article_id uuid not null references public.articles(id) on delete cascade,
-  duration_seconds smallint not null check (duration_seconds between 3 and 900),
-  created_at timestamptz not null default now()
-);
-create index if not exists idx_article_reading_sessions_article_created on public.article_reading_sessions (article_id, created_at desc);
-alter table public.article_reading_sessions enable row level security;
-grant insert on public.article_reading_sessions to anon, authenticated;
-grant select on public.article_reading_sessions to authenticated;
-drop policy if exists "Enregistrement public temps de lecture" on public.article_reading_sessions;
-create policy "Enregistrement public temps de lecture" on public.article_reading_sessions for insert to anon, authenticated
-  with check (duration_seconds between 3 and 900 and exists (select 1 from public.articles a where a.id = article_id and a.status = 'published'));
-drop policy if exists "Consultation admin temps de lecture" on public.article_reading_sessions;
-create policy "Consultation admin temps de lecture" on public.article_reading_sessions for select to authenticated using (public.is_blog_admin());
