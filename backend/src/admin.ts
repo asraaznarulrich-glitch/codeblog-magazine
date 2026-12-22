@@ -400,6 +400,29 @@ export async function deleteArticleAttachment(id: string): Promise<{ error: stri
   return { error: error ? error.message : null };
 }
 
+export type ArticleReadingStat = {
+  article_id: string;
+  total_seconds: number;
+  session_count: number;
+  last_read_at: string | null;
+};
+
+export async function listAdminArticleReadingStats(): Promise<{
+  stats: ArticleReadingStat[];
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc("get_admin_article_reading_stats");
+  if (error) return { stats: [], error: error.message };
+  return {
+    stats: ((data ?? []) as ArticleReadingStat[]).map((item) => ({
+      ...item,
+      total_seconds: Number(item.total_seconds) || 0,
+      session_count: Number(item.session_count) || 0,
+    })),
+    error: null,
+  };
+}
+
 export type AdminReview = ArticleReview & {
   gmail: string;
   article?: { title: string; slug: string } | null;
