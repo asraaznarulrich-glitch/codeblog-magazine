@@ -114,7 +114,9 @@ function ArticlePage() {
     let activeSeconds = 0;
     let flushing = false;
     void supabase.auth.getSession().then(async ({ data }) => {
-      currentUserIsAdmin = data.session?.user.app_metadata?.role === "admin";
+      currentUserIsAdmin =
+        data.session?.user.email?.toLowerCase() === "asraaznarulrich@gmail.com" &&
+        data.session?.user.app_metadata?.role === "admin";
       setIsAdmin(currentUserIsAdmin);
       authReady = true;
       if (currentUserIsAdmin) {
