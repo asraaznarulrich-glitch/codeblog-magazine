@@ -1,6 +1,7 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import {
   articleAttachmentsQuery,
   articleQuery,
@@ -19,6 +20,7 @@ import {
   type BreadcrumbItem,
 } from "@/lib/seo";
 import { SITE_OWNER } from "@/lib/site";
+import { supabase } from "@backend/supabase";
 import { ArticleAttachments } from "@/components/blog/ArticleAttachments";
 import { ArticleReviews } from "@/components/blog/ArticleReviews";
 import { ShareLinks } from "@/components/blog/ShareLinks";
@@ -126,6 +128,48 @@ function ArticlePage() {
       window.clearInterval(flushTimer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       flush();
+    };
+  }, [a?.id]);
+
+  useEffect(() => {
+    if (!a?.id || typeof document === "undefined") return;
+    const sessionId = crypto.randomUUID();
+    let authReady = false;
+    let isAdmin = false;
+    let activeSeconds = 0;
+    let flushing = false;
+    void supabase.auth.getSession().then(({ data }) => {
+      isAdmin = data.session?.user.app_metadata?.role === "admin";
+      authReady = true;
+    });
+    const flushReadingTime = async () => {
+      if (!authReady || isAdmin || flushing || activeSeconds < 1) return;
+      const seconds = Math.min(activeSeconds, 30);
+      activeSeconds -= seconds;
+      flushing = true;
+      const { error } = await supabase.from("article_reading_sessions").insert({
+        article_id: a.id, session_id: sessionId, seconds_read: seconds,
+      });
+      if (error) activeSeconds += seconds;
+      flushing = false;
+    };
+    const timer = window.setInterval(() => {
+      if (authReady && !isAdmin && document.visibilityState === "visible" && document.hasFocus()) {
+        activeSeconds += 1;
+        if (activeSeconds >= 15) void flushReadingTime();
+      }
+    }, 1000);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== "visible") void flushReadingTime();
+    };
+    const handlePageHide = () => void flushReadingTime();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
+      void flushReadingTime();
     };
   }, [a?.id]);
 
