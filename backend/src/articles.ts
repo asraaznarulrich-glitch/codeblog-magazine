@@ -336,3 +336,15 @@ export function slugify(value: string): string {
 export function isGmail(email: string) {
   return /^[a-z0-9._%+-]+@gmail\.com$/i.test(email.trim());
 }
+
+
+/** Record a short anonymous chunk of active reading time. */
+export async function recordArticleReading(articleId: string, durationSeconds: number): Promise<void> {
+  const duration = Math.floor(durationSeconds);
+  if (!articleId || duration < 3 || duration > 900) return;
+  try {
+    await supabase.from("article_reading_sessions").insert({ article_id: articleId, duration_seconds: duration });
+  } catch {
+    // Reading analytics must never interrupt the article.
+  }
+}
