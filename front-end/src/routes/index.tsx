@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ExternalLink } from "lucide-react";
 import { latestArticlesQuery } from "@backend/articles";
-import { EDITORIAL_PILLARS, VERIFIED_WEB_RESOURCES } from "@backend/editorial-references";
+import { EDITORIAL_PILLARS } from "@backend/editorial-references";
 import { ArticleCard, EmptyState } from "@/components/blog/ArticleCard";
 import { Page } from "@/components/blog/Layout";
 import { buildSeoHead, resolveOriginFromMatches } from "@/lib/seo";
@@ -59,7 +58,7 @@ function Index() {
           <div className="mt-8">
             <EmptyState
               title="Bientôt les premiers articles"
-              text="La rédaction prépare les premières publications. Utilisez l'espace auteur pour publier un article ou parcourez ci-dessous nos thématiques et références officielles du Web."
+              text="La rédaction prépare les premières publications. Utilisez l'espace auteur pour publier un article ou parcourez ci-dessous nos thématiques éditoriales."
             />
           </div>
         ) : (
@@ -113,57 +112,7 @@ function Index() {
         </div>
       </section>
 
-      <section
-        className="mt-16 border-t border-border pt-12 sm:mt-20 sm:pt-14"
-        aria-labelledby="web-watch-heading"
-      >
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-            Références &amp; Réseaux du Web
-          </p>
-          <h2
-            id="web-watch-heading"
-            className="mt-2 font-serif text-2xl text-foreground sm:text-3xl"
-          >
-            Sources techniques officielles et communautés développeurs
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Sélection vérifiée de documentations officielles, standards du Web et réseaux
-            francophones et internationaux utilisés en veille technique par la rédaction.
-          </p>
-        </div>
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {VERIFIED_WEB_RESOURCES.map((res) => (
-            <article
-              key={res.id}
-              className="flex min-w-0 flex-col justify-between border border-border bg-background p-5 transition-colors hover:border-primary/60 sm:p-6"
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold uppercase tracking-[0.14em] text-primary">
-                    {res.category}
-                  </span>
-                  <span className="font-mono break-all text-muted-foreground">{res.domain}</span>
-                </div>
-                <h3 className="mt-3 font-serif text-xl text-foreground">{res.name}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {res.description}
-                </p>
-              </div>
-              <a
-                href={res.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
-              >
-                <span>Consulter la ressource</span>
-                <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
-              </a>
-            </article>
-          ))}
-        </div>
-      </section>
     </Page>
   );
 }
