@@ -445,3 +445,23 @@ export async function deleteAdminReview(id: string): Promise<{ error: string | n
   const { error } = await supabase.from("article_reviews").delete().eq("id", id);
   return { error: error ? error.message : null };
 }
+
+
+export type AdminReadingSession = {
+  article_id: string;
+  duration_seconds: number;
+  created_at: string;
+};
+
+export async function listAdminReadingSessions(): Promise<{
+  sessions: AdminReadingSession[];
+  error: string | null;
+}> {
+  const { data, error } = await supabase
+    .from("article_reading_sessions")
+    .select("article_id, duration_seconds, created_at")
+    .order("created_at", { ascending: false })
+    .limit(10000);
+  if (error) return { sessions: [], error: error.message };
+  return { sessions: (data ?? []) as AdminReadingSession[], error: null };
+}
