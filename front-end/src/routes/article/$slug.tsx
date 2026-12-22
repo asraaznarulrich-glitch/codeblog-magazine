@@ -1,14 +1,12 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
 import {
   articleAttachmentsQuery,
   articleQuery,
   articleReviewsQuery,
   estimateReadingMinutes,
   formatDate,
-  recordArticleReading,
   type Article,
 } from "@backend/articles";
 import { sanitizeArticleHtml, sanitizeSafeUrl } from "@backend/sanitize";
@@ -105,31 +103,6 @@ function ArticlePage() {
   const { data: attachments } = useSuspenseQuery(articleAttachmentsQuery(a?.id ?? ""));
   const { data: reviews } = useSuspenseQuery(articleReviewsQuery(a?.id ?? ""));
 
-  useEffect(() => {
-    if (!a?.id) return;
-    let activeSeconds = 0;
-    let isAdmin = false;
-    let disposed = false;
-    void import("@backend/supabase").then(({ supabase }) =>
-      supabase.auth.getSession().then(({ data }) => { isAdmin = data.session?.user.app_metadata?.role === "admin"; }),
-    );
-    const flush = () => {
-      const seconds = activeSeconds;
-      activeSeconds = 0;
-      if (!isAdmin && seconds >= 3) void recordArticleReading(a.id, seconds);
-    };
-    const ticker = window.setInterval(() => { if (!disposed && document.visibilityState === "visible") activeSeconds += 1; }, 1000);
-    const flushTimer = window.setInterval(() => { if (activeSeconds >= 15) flush(); }, 15000);
-    const onVisibilityChange = () => { if (document.visibilityState !== "visible") flush(); };
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      disposed = true;
-      window.clearInterval(ticker);
-      window.clearInterval(flushTimer);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      flush();
-    };
-  }, [a?.id]);
 
   useEffect(() => {
     if (!a?.id || typeof document === "undefined") return;
