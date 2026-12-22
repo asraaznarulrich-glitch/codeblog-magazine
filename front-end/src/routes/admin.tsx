@@ -219,6 +219,18 @@ alter table public.articles enable row level security;
 alter table public.article_attachments enable row level security;
 alter table public.article_reviews enable row level security;
 
+create or replace function public.is_blog_admin()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $
+  select coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false);
+$;
+
+grant execute on function public.is_blog_admin() to authenticated;
+
 drop policy if exists "Lecture publique categories" on public.categories;
 create policy "Lecture publique categories" on public.categories for select using (true);
 
@@ -234,24 +246,24 @@ create policy "Publication avis lecteur" on public.article_reviews for insert to
   with check (exists (select 1 from public.articles a where a.id = article_id and a.status = 'published'));
 
 drop policy if exists "Gestion auteur categories" on public.categories;
-create policy "Gestion auteur categories" on public.categories for all to authenticated using (true) with check (true);
+create policy "Gestion auteur categories" on public.categories for all to authenticated using (public.is_blog_admin()) with check (public.is_blog_admin());
 
 drop policy if exists "Gestion auteur articles" on public.articles;
-create policy "Gestion auteur articles" on public.articles for all to authenticated using (true) with check (true);
+create policy "Gestion auteur articles" on public.articles for all to authenticated using (public.is_blog_admin()) with check (public.is_blog_admin());
 
 drop policy if exists "Gestion auteur pieces jointes" on public.article_attachments;
-create policy "Gestion auteur pieces jointes" on public.article_attachments for all to authenticated using (true) with check (true);
+create policy "Gestion auteur pieces jointes" on public.article_attachments for all to authenticated using (public.is_blog_admin()) with check (public.is_blog_admin());
 
 drop policy if exists "Gestion auteur avis" on public.article_reviews;
-create policy "Gestion auteur avis" on public.article_reviews for all to authenticated using (true) with check (true);
+create policy "Gestion auteur avis" on public.article_reviews for all to authenticated using (public.is_blog_admin()) with check (public.is_blog_admin());
 
 insert into storage.buckets (id, name, public) values ('blog-media', 'blog-media', true) on conflict (id) do nothing;
 
 drop policy if exists "Lecture publique blog-media" on storage.objects;
-create policy "Lecture publique blog-media" on storage.objects for select using (bucket_id = 'blog-media');
+create policy "Lecture publique blog-media" on storage.objects for select using (bucket_id = 'blog-media' and public.is_blog_admin());
 
 drop policy if exists "Upload auteur blog-media" on storage.objects;
-create policy "Upload auteur blog-media" on storage.objects for insert to authenticated with check (bucket_id = 'blog-media');
+create policy "Upload auteur blog-media" on storage.objects for insert to authenticated with check (bucket_id = 'blog-media' and public.is_blog_admin());
 
 drop policy if exists "Upload avis vocaux blog-media" on storage.objects;
 create policy "Upload avis vocaux blog-media" on storage.objects for insert to anon, authenticated
