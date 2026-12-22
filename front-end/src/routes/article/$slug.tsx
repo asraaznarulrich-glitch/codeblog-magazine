@@ -1,5 +1,5 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   articleAttachmentsQuery,
@@ -99,6 +99,8 @@ export const Route = createFileRoute("/article/$slug")({
 
 function ArticlePage() {
   const { slug } = Route.useParams();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [averageReadingSeconds, setAverageReadingSeconds] = useState<number | null>(null);
   const { data: a } = useSuspenseQuery(articleQuery(slug));
   const { data: attachments } = useSuspenseQuery(articleAttachmentsQuery(a?.id ?? ""));
   const { data: reviews } = useSuspenseQuery(articleReviewsQuery(a?.id ?? ""));
@@ -108,15 +110,25 @@ function ArticlePage() {
     if (!a?.id || typeof document === "undefined") return;
     const sessionId = crypto.randomUUID();
     let authReady = false;
-    let isAdmin = false;
+    let currentUserIsAdmin = false;
     let activeSeconds = 0;
     let flushing = false;
-    void supabase.auth.getSession().then(({ data }) => {
-      isAdmin = data.session?.user.app_metadata?.role === "admin";
+    void supabase.auth.getSession().then(async ({ data }) => {
+      currentUserIsAdmin = data.session?.user.app_metadata?.role === "admin";
+      setIsAdmin(currentUserIsAdmin);
       authReady = true;
+      if (currentUserIsAdmin) {
+        const { data: stats, error } = await supabase.rpc("get_admin_article_reading_stats");
+        if (!error && Array.isArray(stats)) {
+          const articleStats = stats.find((item: { article_id?: string }) => item.article_id === a.id);
+          const totalSeconds = Number(articleStats?.total_seconds) || 0;
+          const sessions = Number(articleStats?.session_count) || 0;
+          setAverageReadingSeconds(sessions > 0 ? Math.round(totalSeconds / sessions) : 0);
+        }
+      }
     });
     const flushReadingTime = async () => {
-      if (!authReady || isAdmin || flushing || activeSeconds < 1) return;
+      if (!authReady || currentUserIsAdmin || flushing || activeSeconds < 1) return;
       const seconds = Math.min(activeSeconds, 30);
       activeSeconds -= seconds;
       flushing = true;
@@ -127,7 +139,7 @@ function ArticlePage() {
       flushing = false;
     };
     const timer = window.setInterval(() => {
-      if (authReady && !isAdmin && document.visibilityState === "visible" && document.hasFocus()) {
+      if (authReady && !currentUserIsAdmin && document.visibilityState === "visible" && document.hasFocus()) {
         activeSeconds += 1;
         if (activeSeconds >= 15) void flushReadingTime();
       }
@@ -205,6 +217,19 @@ function ArticlePage() {
           <span>{readingMinutes} min de lecture</span>
         </div>
       </header>
+
+      {isAdmin && averageReadingSeconds !== null && (
+        <aside
+          className="mx-auto mt-5 max-w-3xl px-4 sm:px-6"
+          aria-label="Statistiques administrateur du temps de lecture"
+        >
+          <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-foreground">
+            <span className="font-semibold">Statistique admin — </span>
+            Temps de lecture moyen :{" "}
+            <strong>{averageReadingSeconds} secondes</strong>
+          </div>
+        </aside>
+      )}
 
       {safeCover && (
         <figure className="mx-auto mt-10 max-w-6xl px-4 sm:mt-12 sm:px-6">
