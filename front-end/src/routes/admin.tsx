@@ -33,6 +33,7 @@ import {
   deleteArticleAttachment,
   getAdminSession,
   listAdminArticles,
+  listAdminArticleReadingStats,
   listAdminCategories,
   listAdminReviews,
   listArticleAttachments,
@@ -44,6 +45,7 @@ import {
   uploadArticleAttachment,
   uploadBlogMedia,
   type AdminArticle,
+  type ArticleReadingStat,
   type AdminReview,
   type ArticleStatus,
   type AttachmentFileType,
@@ -95,6 +97,16 @@ type EditorFormState = {
   category_id: string;
   published_at: string | null;
 };
+
+function formatReadingDuration(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = seconds % 60;
+  if (hours > 0) return `${hours} h ${minutes} min`;
+  if (minutes > 0) return `${minutes} min ${remainder} s`;
+  return `${remainder} s`;
+}
 
 function createEmptyEditor(): EditorFormState {
   return {
@@ -257,6 +269,40 @@ create policy "Gestion auteur pieces jointes" on public.article_attachments for 
 drop policy if exists "Gestion auteur avis" on public.article_reviews;
 create policy "Gestion auteur avis" on public.article_reviews for all to authenticated using (public.is_blog_admin()) with check (public.is_blog_admin());
 
+-- Suivi anonymisé du temps de lecture par article.
+create table if not exists public.article_reading_sessions (
+  id uuid primary key default gen_random_uuid(),
+  article_id uuid not null references public.articles(id) on delete cascade,
+  session_id uuid not null,
+  seconds_read smallint not null check (seconds_read between 1 and 30),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_article_reading_sessions_article_created
+  on public.article_reading_sessions (article_id, created_at desc);
+alter table public.article_reading_sessions enable row level security;
+drop policy if exists "Enregistrement public temps de lecture" on public.article_reading_sessions;
+create policy "Enregistrement public temps de lecture"
+  on public.article_reading_sessions for insert to anon, authenticated
+  with check (
+    seconds_read between 1 and 30
+    and exists (select 1 from public.articles a where a.id = article_id and a.status = 'published')
+  );
+drop policy if exists "Lecture admin statistiques temps" on public.article_reading_sessions;
+create policy "Lecture admin statistiques temps"
+  on public.article_reading_sessions for select to authenticated
+  using (public.is_blog_admin());
+create or replace function public.get_admin_article_reading_stats()
+returns table (article_id uuid, total_seconds bigint, session_count bigint, last_read_at timestamptz)
+language sql stable security invoker set search_path = ''
+as $
+  select s.article_id, sum(s.seconds_read)::bigint, count(distinct s.session_id)::bigint, max(s.created_at)
+  from public.article_reading_sessions s
+  where public.is_blog_admin()
+  group by s.article_id;
+$;
+revoke all on function public.get_admin_article_reading_stats() from public, anon;
+grant execute on function public.get_admin_article_reading_stats() to authenticated;
+
 insert into storage.buckets (id, name, public) values ('blog-media', 'blog-media', true) on conflict (id) do nothing;
 
 drop policy if exists "Lecture publique blog-media" on storage.objects;
@@ -290,6 +336,7 @@ function AdminPage() {
   const [copiedSql, setCopiedSql] = useState(false);
 
   const [articles, setArticles] = useState<AdminArticle[]>([]);
+  const [readingStats, setReadingStats] = useState<Record<string, ArticleReadingStat>>({});
   const [categories, setCategories] = useState<Category[]>([]);
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [loadingData, setLoadingData] = useState(false);
@@ -334,11 +381,15 @@ function AdminPage() {
     setSchemaStatus(schema);
 
     if (!schema.missingTables) {
-      const [articlesRes, categoriesRes, reviewsRes] = await Promise.all([
+      const [articlesRes, categoriesRes, reviewsRes, readingStatsRes] = await Promise.all([
         listAdminArticles(),
         listAdminCategories(),
         listAdminReviews(),
+        listAdminArticleReadingStats(),
       ]);
+      if (!readingStatsRes.error) {
+        setReadingStats(Object.fromEntries(readingStatsRes.stats.map((stat) => [stat.article_id, stat])));
+      }
       if (articlesRes.error) {
         setFeedback({ type: "error", text: articlesRes.error });
       } else {
@@ -363,6 +414,7 @@ function AdminPage() {
       setArticles([]);
       setCategories([]);
       setReviews([]);
+      setReadingStats({});
     }
     setLoadingData(false);
   }, []);
@@ -411,6 +463,7 @@ function AdminPage() {
     setArticles([]);
     setCategories([]);
     setReviews([]);
+    setReadingStats({});
     setAttachments([]);
     setFeedback(null);
   }
@@ -1134,6 +1187,13 @@ function AdminPage() {
                     </h2>
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">
                       /article/{article.slug}
+                    </p>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+                        Temps de lecture réel : {formatReadingDuration(readingStats[article.id]?.total_seconds ?? 0)}
+                      </span>
+                      <span>{readingStats[article.id]?.session_count ?? 0} session(s)</span>
                     </p>
                   </div>
 
