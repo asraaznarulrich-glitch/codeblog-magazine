@@ -22,8 +22,10 @@ type StaticRoutePath =
   | "/"
   | "/categories"
   | "/redaction"
+  | "/abonnement"
   | "/recherche"
   | "/partenariats"
+  | "/politique-adhesion"
   | "/confidentialite"
   | "/conditions"
   | "/droits-auteur"
@@ -51,8 +53,10 @@ type MenuSectionId =
   | "accueil"
   | "categories"
   | "redaction"
+  | "abonnement"
   | "recherche"
   | "partenariats"
+  | "politique-adhesion"
   | "confidentialite"
   | "conditions"
   | "droits-auteur"
@@ -166,6 +170,100 @@ const menuSections: MenuSection[] = [
         hash: "resultats",
       },
       { kind: "route", label: "Proposer un partenariat", to: "/partenariats", hash: "proposer" },
+    ],
+  },
+  {
+    id: "abonnement",
+    group: "explore",
+    label: "S'abonner",
+    to: "/abonnement",
+    openLabel: "Ouvrir la page S'abonner",
+    subItems: [
+      { kind: "route", label: "Nos 5 forfaits", to: "/abonnement", hash: "forfaits" },
+      {
+        kind: "route",
+        label: "Pourquoi choisir un plan plutôt que l'autre",
+        to: "/abonnement",
+        hash: "choisir-un-plan",
+      },
+      { kind: "route", label: "Comparer les offres", to: "/abonnement", hash: "comparatif" },
+      {
+        kind: "route",
+        label: "Souscrire à un forfait",
+        to: "/abonnement",
+        hash: "souscription",
+      },
+      { kind: "route", label: "Politique d'adhésion", to: "/politique-adhesion" },
+      { kind: "route", label: "Flux RSS gratuit", to: "/abonnement", hash: "rss" },
+      {
+        kind: "route",
+        label: "Questions & désabonnement",
+        to: "/abonnement",
+        hash: "faq",
+      },
+    ],
+  },
+  {
+    id: "politique-adhesion",
+    group: "info",
+    label: "Politique d'adhésion",
+    to: "/politique-adhesion",
+    openLabel: "Ouvrir la politique d'adhésion",
+    subItems: [
+      {
+        kind: "route",
+        label: "1. Objet et champ d'application",
+        to: "/politique-adhesion",
+        hash: "objet",
+      },
+      {
+        kind: "route",
+        label: "2. Les 5 forfaits d'adhésion",
+        to: "/politique-adhesion",
+        hash: "forfaits",
+      },
+      {
+        kind: "route",
+        label: "3. Inscription et activation",
+        to: "/politique-adhesion",
+        hash: "inscription",
+      },
+      {
+        kind: "route",
+        label: "4. Cycle mensuel et cycle annuel",
+        to: "/politique-adhesion",
+        hash: "facturation",
+      },
+      {
+        kind: "route",
+        label: "5. Changement de forfait et préférences",
+        to: "/politique-adhesion",
+        hash: "evolution",
+      },
+      {
+        kind: "route",
+        label: "6. Résiliation et désabonnement",
+        to: "/politique-adhesion",
+        hash: "resiliation",
+      },
+      {
+        kind: "route",
+        label: "7. Usages autorisés et forfait Équipe",
+        to: "/politique-adhesion",
+        hash: "usage-equipe",
+      },
+      {
+        kind: "route",
+        label: "8. Protection des données personnelles",
+        to: "/politique-adhesion",
+        hash: "donnees",
+      },
+      {
+        kind: "route",
+        label: "9. Modifications et contact",
+        to: "/politique-adhesion",
+        hash: "modifications-contact",
+      },
     ],
   },
   {
@@ -796,8 +894,14 @@ export function SiteFooter() {
           <Link to="/redaction" className="hover:text-primary">
             La rédaction
           </Link>
+          <Link to="/abonnement" className="hover:text-primary">
+            S'abonner
+          </Link>
           <Link to="/partenariats" className="hover:text-primary">
             Partenariats
+          </Link>
+          <Link to="/politique-adhesion" className="hover:text-primary">
+            Politique d'adhésion
           </Link>
           <Link to="/confidentialite" className="hover:text-primary">
             Confidentialité

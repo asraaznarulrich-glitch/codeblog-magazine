@@ -12,6 +12,7 @@ import {
   ImagePlus,
   Link2,
   LogOut,
+  Mail,
   MessageSquare,
   Paperclip,
   Pencil,
@@ -61,6 +62,14 @@ import {
   type Category,
 } from "@backend/articles";
 import { sanitizeArticleHtml, sanitizeSafeUrl } from "@backend/sanitize";
+import {
+  deleteAdminSubscriber,
+  getPlanById,
+  listAdminSubscribers,
+  updateAdminSubscriberStatus,
+  type NewsletterSubscriber,
+  type SubscriptionStatus,
+} from "@backend/subscriptions";
 import { Page } from "@/components/blog/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -71,7 +80,7 @@ import { buildAbsoluteUrl, SITE_NAME, SITE_OWNER } from "@/lib/site";
 
 export const Route = createFileRoute("/admin")({
   validateSearch: z.object({
-    tab: z.enum(["articles", "editor", "categories", "reviews"]).optional(),
+    tab: z.enum(["articles", "editor", "categories", "reviews", "subscribers"]).optional(),
   }),
   head: ({ matches }) =>
     buildSeoHead({
@@ -85,7 +94,7 @@ export const Route = createFileRoute("/admin")({
   component: AdminPage,
 });
 
-type AdminTab = "articles" | "editor" | "categories" | "reviews";
+type AdminTab = "articles" | "editor" | "categories" | "reviews" | "subscribers";
 type StatusFilter = "all" | "published" | "draft";
 
 type EditorFormState = {
@@ -344,6 +353,10 @@ function AdminPage() {
   const [readingStats, setReadingStats] = useState<Record<string, ArticleReadingStat>>({});
   const [categories, setCategories] = useState<Category[]>([]);
   const [reviews, setReviews] = useState<AdminReview[]>([]);
+  const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
+  const [subscribersMissingTable, setSubscribersMissingTable] = useState(false);
+  const [updatingSubscriberId, setUpdatingSubscriberId] = useState<string | null>(null);
+  const [copiedSubscribers, setCopiedSubscribers] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null,
@@ -360,6 +373,7 @@ function AdminPage() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmDeleteCatId, setConfirmDeleteCatId] = useState<string | null>(null);
   const [confirmDeleteReviewId, setConfirmDeleteReviewId] = useState<string | null>(null);
+  const [confirmDeleteSubscriberId, setConfirmDeleteSubscriberId] = useState<string | null>(null);
 
   const [form, setForm] = useState<EditorFormState>(createEmptyEditor);
   const [slugTouched, setSlugTouched] = useState(false);
@@ -391,14 +405,18 @@ function AdminPage() {
     setSchemaStatus(schema);
 
     if (!schema.missingTables) {
-      const [articlesRes, categoriesRes, reviewsRes, readingStatsRes] = await Promise.all([
-        listAdminArticles(),
-        listAdminCategories(),
-        listAdminReviews(),
-        listAdminArticleReadingStats(),
-      ]);
+      const [articlesRes, categoriesRes, reviewsRes, readingStatsRes, subscribersRes] =
+        await Promise.all([
+          listAdminArticles(),
+          listAdminCategories(),
+          listAdminReviews(),
+          listAdminArticleReadingStats(),
+          listAdminSubscribers(),
+        ]);
       if (!readingStatsRes.error) {
-        setReadingStats(Object.fromEntries(readingStatsRes.stats.map((stat) => [stat.article_id, stat])));
+        setReadingStats(
+          Object.fromEntries(readingStatsRes.stats.map((stat) => [stat.article_id, stat])),
+        );
       }
       if (articlesRes.error) {
         setFeedback({ type: "error", text: articlesRes.error });
@@ -420,10 +438,18 @@ function AdminPage() {
           return next;
         });
       }
+      setSubscribersMissingTable(subscribersRes.missingTable);
+      if (!subscribersRes.error) {
+        setSubscribers(subscribersRes.subscribers);
+      } else if (subscribersRes.missingTable) {
+        setSubscribers([]);
+      }
     } else {
       setArticles([]);
       setCategories([]);
       setReviews([]);
+      setSubscribers([]);
+      setSubscribersMissingTable(false);
       setReadingStats({});
     }
     setLoadingData(false);
@@ -473,6 +499,8 @@ function AdminPage() {
     setArticles([]);
     setCategories([]);
     setReviews([]);
+    setSubscribers([]);
+    setSubscribersMissingTable(false);
     setReadingStats({});
     setAttachments([]);
     setFeedback(null);
@@ -754,6 +782,58 @@ function AdminPage() {
     setReviews((prev) => prev.filter((r) => r.id !== reviewId));
     setFeedback({ type: "success", text: "Avis supprimé." });
     await invalidatePublicQueries();
+  }
+
+  async function handleToggleSubscriberStatus(
+    subscriber: NewsletterSubscriber,
+    nextStatus: SubscriptionStatus,
+  ) {
+    setUpdatingSubscriberId(subscriber.id);
+    const { error } = await updateAdminSubscriberStatus(subscriber.id, nextStatus);
+    setUpdatingSubscriberId(null);
+    if (error) {
+      setFeedback({ type: "error", text: error });
+      return;
+    }
+    setSubscribers((prev) =>
+      prev.map((item) => (item.id === subscriber.id ? { ...item, status: nextStatus } : item)),
+    );
+    setFeedback({
+      type: "success",
+      text:
+        nextStatus === "active"
+          ? `Abonnement réactivé pour ${subscriber.email}.`
+          : `Abonnement désactivé pour ${subscriber.email}.`,
+    });
+  }
+
+  async function handleDeleteSubscriber(id: string) {
+    const { error } = await deleteAdminSubscriber(id);
+    if (error) {
+      setFeedback({ type: "error", text: error });
+      return;
+    }
+    setConfirmDeleteSubscriberId(null);
+    setSubscribers((prev) => prev.filter((item) => item.id !== id));
+    setFeedback({ type: "success", text: "Abonné supprimé définitivement." });
+  }
+
+  async function handleCopyActiveSubscriberEmails() {
+    const activeEmails = subscribers
+      .filter((item) => item.status === "active")
+      .map((item) => item.email);
+    if (activeEmails.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(activeEmails.join(", "));
+      setCopiedSubscribers(true);
+      window.setTimeout(() => setCopiedSubscribers(false), 2500);
+      setFeedback({
+        type: "success",
+        text: `${activeEmails.length} adresse${activeEmails.length > 1 ? "s" : ""} active${activeEmails.length > 1 ? "s" : ""} copiée${activeEmails.length > 1 ? "s" : ""}.`,
+      });
+    } catch {
+      setFeedback({ type: "error", text: "Impossible de copier automatiquement les adresses." });
+    }
   }
 
   function insertSnippet(snippet: string) {
@@ -1100,6 +1180,20 @@ function AdminPage() {
             <MessageSquare aria-hidden="true" className="h-4 w-4" />
             Avis ({reviews.length})
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "subscribers"}
+            onClick={() => setActiveTab("subscribers")}
+            className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium whitespace-nowrap transition-colors sm:px-4 ${
+              activeTab === "subscribers"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Mail aria-hidden="true" className="h-4 w-4" />
+            Abonnés ({subscribers.filter((s) => s.status === "active").length})
+          </button>
         </div>
 
         <Button type="button" size="sm" onClick={startNewArticle} className="mb-2 rounded-none">
@@ -1201,7 +1295,8 @@ function AdminPage() {
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <Eye aria-hidden="true" className="h-3.5 w-3.5" />
-                        Temps de lecture réel : {formatReadingDuration(readingStats[article.id]?.total_seconds ?? 0)}
+                        Temps de lecture réel :{" "}
+                        {formatReadingDuration(readingStats[article.id]?.total_seconds ?? 0)}
                       </span>
                       <span>{readingStats[article.id]?.session_count ?? 0} session(s)</span>
                     </p>
@@ -2003,6 +2098,208 @@ function AdminPage() {
                   </article>
                 );
               })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeTab === "subscribers" && (
+        <section className="mt-8" aria-label="Gestion des abonnés à la newsletter">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+            <div>
+              <h2 className="font-serif text-2xl text-foreground">Abonnés à la newsletter</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Les adresses e-mail restent strictement privées et ne sont accessibles que dans cet
+                espace d'administration.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {subscribers.filter((s) => s.status === "active").length} actif
+                {subscribers.filter((s) => s.status === "active").length > 1 ? "s" : ""} ·{" "}
+                {subscribers.length} total
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={subscribers.every((s) => s.status !== "active")}
+                onClick={() => void handleCopyActiveSubscriberEmails()}
+                className="rounded-none"
+              >
+                {copiedSubscribers ? (
+                  <>
+                    <Check aria-hidden="true" className="h-4 w-4 text-primary" />
+                    Adresses copiées
+                  </>
+                ) : (
+                  <>
+                    <Copy aria-hidden="true" className="h-4 w-4" />
+                    Copier les actifs
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+
+          {subscribersMissingTable ? (
+            <div className="mt-8 border border-primary/40 bg-accent/50 p-6">
+              <div className="flex items-start gap-3">
+                <Database aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div className="min-w-0">
+                  <h3 className="font-serif text-xl text-foreground">
+                    Table newsletter_subscribers non créée
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-foreground/85">
+                    Exécutez le fichier{" "}
+                    <code className="border border-border bg-background px-1.5 py-0.5 font-mono text-xs">
+                      backend/supabase/subscriptions.sql
+                    </code>{" "}
+                    dans le SQL Editor de votre projet Supabase pour activer l'enregistrement et la
+                    gestion des abonnés.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void loadWorkspaceData()}
+                    className="mt-4 rounded-none bg-background"
+                  >
+                    Revérifier
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : subscribers.length === 0 ? (
+            <div className="mt-8 border border-dashed border-border p-12 text-center">
+              <p className="font-serif text-2xl text-foreground">Aucun abonné pour le moment</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Les lecteurs inscrits depuis la page{" "}
+                <Link to="/abonnement" className="text-primary underline">
+                  S'abonner
+                </Link>{" "}
+                apparaîtront ici.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-6 overflow-x-auto border border-border">
+              <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-4 py-3">Abonné</th>
+                    <th className="px-4 py-3">Forfait</th>
+                    <th className="px-4 py-3">Fréquence</th>
+                    <th className="px-4 py-3">Rubriques</th>
+                    <th className="px-4 py-3">Statut</th>
+                    <th className="px-4 py-3">Inscription</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border bg-background">
+                  {subscribers.map((subscriber) => {
+                    const plan = getPlanById(subscriber.plan_id);
+                    const cycleLabel =
+                      plan.monthlyPriceEur === 0
+                        ? "Gratuit"
+                        : subscriber.billing_cycle === "annual"
+                          ? `${plan.annualPriceEur} € / an`
+                          : `${plan.monthlyPriceEur} € / mois`;
+                    const frequencyLabel =
+                      subscriber.frequency === "instant"
+                        ? "Chaque article"
+                        : subscriber.frequency === "monthly"
+                          ? "Mensuelle"
+                          : "Hebdomadaire";
+                    const nextStatus: SubscriptionStatus =
+                      subscriber.status === "active" ? "unsubscribed" : "active";
+                    return (
+                      <tr key={subscriber.id}>
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-foreground break-all">
+                            {subscriber.email}
+                          </div>
+                          {subscriber.first_name && (
+                            <div className="text-xs text-muted-foreground">
+                              {subscriber.first_name}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-foreground">{plan.name}</div>
+                          <div className="text-xs text-muted-foreground">{cycleLabel}</div>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">{frequencyLabel}</td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground">
+                          {subscriber.topics.length > 0 ? subscriber.topics.join(", ") : "Toutes"}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-block border px-2 py-0.5 text-xs ${
+                              subscriber.status === "active"
+                                ? "border-primary/40 bg-accent/60 text-primary"
+                                : "border-border bg-muted/40 text-muted-foreground"
+                            }`}
+                          >
+                            {subscriber.status === "active" ? "Actif" : "Désabonné"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                          {formatDate(subscriber.created_at)}
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={updatingSubscriberId === subscriber.id}
+                              onClick={() =>
+                                void handleToggleSubscriberStatus(subscriber, nextStatus)
+                              }
+                              className="rounded-none text-xs"
+                            >
+                              {subscriber.status === "active" ? "Désabonner" : "Réactiver"}
+                            </Button>
+                            {confirmDeleteSubscriberId === subscriber.id ? (
+                              <>
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  size="sm"
+                                  onClick={() => void handleDeleteSubscriber(subscriber.id)}
+                                  className="rounded-none text-xs"
+                                >
+                                  Confirmer
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setConfirmDeleteSubscriberId(null)}
+                                  className="rounded-none text-xs"
+                                >
+                                  Annuler
+                                </Button>
+                              </>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                aria-label={`Supprimer ${subscriber.email}`}
+                                onClick={() => setConfirmDeleteSubscriberId(subscriber.id)}
+                                className="rounded-none text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <Trash2 aria-hidden="true" className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </section>
