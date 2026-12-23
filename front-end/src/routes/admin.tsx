@@ -23,6 +23,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { z } from "zod";
 import {
   addAttachmentUrl,
   checkSupabaseSchemaStatus,
@@ -69,6 +70,9 @@ import { buildSeoHead, resolveOriginFromMatches } from "@/lib/seo";
 import { buildAbsoluteUrl, SITE_NAME, SITE_OWNER } from "@/lib/site";
 
 export const Route = createFileRoute("/admin")({
+  validateSearch: z.object({
+    tab: z.enum(["articles", "editor", "categories", "reviews"]).optional(),
+  }),
   head: ({ matches }) =>
     buildSeoHead({
       title: "Espace auteur — Administration",
@@ -319,6 +323,7 @@ drop policy if exists "Suppression auteur blog-media" on storage.objects;
 create policy "Suppression auteur blog-media" on storage.objects for delete to authenticated using (bucket_id = 'blog-media');`;
 
 function AdminPage() {
+  const { tab: searchTab } = Route.useSearch();
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -344,7 +349,12 @@ function AdminPage() {
     null,
   );
 
-  const [activeTab, setActiveTab] = useState<AdminTab>("articles");
+  const [activeTab, setActiveTab] = useState<AdminTab>(searchTab ?? "articles");
+  useEffect(() => {
+    if (searchTab) {
+      setActiveTab(searchTab);
+    }
+  }, [searchTab]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -866,8 +876,8 @@ function AdminPage() {
           </form>
 
           <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">
-            Accès privé réservé à l'éditeur ({SITE_OWNER}). Cette page est exclue de l'indexation
-            des moteurs de recherche (<code>noindex</code>).
+            Espace privé réservé à l'administration éditoriale. L'accès est protégé et cette page
+            n'est pas référencée publiquement.
           </p>
         </div>
       </Page>

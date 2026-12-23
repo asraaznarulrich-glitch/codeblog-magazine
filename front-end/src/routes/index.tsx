@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { latestArticlesQuery } from "@backend/articles";
-import { EDITORIAL_PILLARS } from "@backend/editorial-references";
 import { ArticleCard, EmptyState } from "@/components/blog/ArticleCard";
 import { Page } from "@/components/blog/Layout";
 import { buildSeoHead, resolveOriginFromMatches } from "@/lib/seo";
@@ -9,9 +8,9 @@ import { buildSeoHead, resolveOriginFromMatches } from "@/lib/seo";
 export const Route = createFileRoute("/")({
   head: ({ matches }) =>
     buildSeoHead({
-      title: "Codeblog — Le magazine du développement web et du numérique",
+      title: "Codeblog — Magazine numérique du code",
       description:
-        "Explorez le développement web, le code et les outils numériques avec des guides pratiques, des analyses accessibles et des ressources fiables en français.",
+        "Découvrez les articles éditoriaux, guides techniques, références web et ressources sur le code publiés en français sur Codeblog.",
       path: "/",
       origin: resolveOriginFromMatches(matches),
       includeSiteNameSuffix: false,
@@ -26,7 +25,7 @@ function Index() {
 
   return (
     <Page>
-      <section className="border-b border-border pb-10">
+      <section id="presentation" className="scroll-mt-8 border-b border-border pb-10">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
           Magazine éditorial &amp; blog technique
         </p>
@@ -50,7 +49,7 @@ function Index() {
       <section className="mt-12" aria-labelledby="latest-articles-heading">
         <h2
           id="latest-articles-heading"
-          className="text-xs font-semibold uppercase tracking-[0.2em] text-primary"
+          className="scroll-mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-primary"
         >
           Derniers articles
         </h2>
@@ -58,7 +57,7 @@ function Index() {
           <div className="mt-8">
             <EmptyState
               title="Bientôt les premiers articles"
-              text="La rédaction prépare les premières publications. Utilisez l'espace auteur pour publier un article ou parcourez ci-dessous nos thématiques éditoriales."
+              text="La rédaction prépare les premières publications. Utilisez l'espace auteur pour publier un article."
             />
           </div>
         ) : (
@@ -76,43 +75,6 @@ function Index() {
           </>
         )}
       </section>
-
-      <section className="mt-20 border-t border-border pt-14" aria-labelledby="pillars-heading">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-              Ligne éditoriale
-            </p>
-            <h2 id="pillars-heading" className="mt-2 font-serif text-3xl text-foreground">
-              Thématiques couvertes par Codeblog
-            </h2>
-          </div>
-          <Link to="/categories" className="text-sm font-medium text-primary hover:underline">
-            Voir toutes les rubriques
-          </Link>
-        </div>
-
-        <div className="mt-8 grid gap-px border border-border bg-border sm:grid-cols-2">
-          {EDITORIAL_PILLARS.map((pillar) => (
-            <article key={pillar.id} className="min-w-0 bg-background p-5 sm:p-7 lg:p-8">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-                {pillar.eyebrow}
-              </p>
-              <h3 className="mt-2 font-serif text-xl leading-snug text-foreground sm:text-2xl">
-                {pillar.title}
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                {pillar.description}
-              </p>
-              <p className="mt-4 text-xs font-medium text-foreground/75">
-                Repères : {pillar.standards.join(" · ")}
-              </p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-
     </Page>
   );
 }

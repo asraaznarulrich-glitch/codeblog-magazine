@@ -35,7 +35,7 @@ export const Route = createFileRoute("/confidentialite")({
         Informatique et Libertés.
       </p>
 
-      <h2>1. Responsable du traitement et contact</h2>
+      <h2 id="responsable">1. Responsable du traitement et contact</h2>
       <p>
         Le responsable du traitement est {SITE_OWNER}, éditeur de Codeblog. Pour toute question
         relative à vos données ou à cette politique, écrivez à{" "}
@@ -45,7 +45,7 @@ export const Route = createFileRoute("/confidentialite")({
         .
       </p>
 
-      <h2>2. Données concernées selon votre utilisation</h2>
+      <h2 id="donnees">2. Données concernées selon votre utilisation</h2>
       <p>
         La simple lecture des articles ne vous demande ni compte, ni nom, ni adresse e-mail. Des
         données techniques de visite sont néanmoins traitées pour la mesure d'audience, la sécurité
@@ -58,7 +58,7 @@ export const Route = createFileRoute("/confidentialite")({
         message et vos échanges sont également traitées pour répondre à votre demande.
       </p>
 
-      <h2>3. Avis écrits : données publiques et données privées</h2>
+      <h2 id="avis-ecrits">3. Avis écrits : données publiques et données privées</h2>
       <p>
         Votre prénom, votre note, votre texte et sa date de publication sont publics. Votre adresse
         Gmail est utilisée pour la gestion de l'avis, la prévention des abus et, si nécessaire, le
@@ -70,7 +70,7 @@ export const Route = createFileRoute("/confidentialite")({
         Le caractère public de votre contribution doit être pris en compte avant son envoi.
       </p>
 
-      <h2>4. Avis vocaux et protection de votre voix</h2>
+      <h2 id="avis-vocaux">4. Avis vocaux et protection de votre voix</h2>
       <p>
         Un avis vocal contient un enregistrement de votre voix, qui peut permettre de vous
         reconnaître. L'enregistrement est réalisé depuis votre navigateur avec votre autorisation
@@ -83,7 +83,7 @@ export const Route = createFileRoute("/confidentialite")({
         une empreinte biométrique ni pour vous identifier automatiquement.
       </p>
 
-      <h2>5. Finalités et bases légales</h2>
+      <h2 id="finalites">5. Finalités et bases légales</h2>
       <p>Les traitements poursuivent les finalités suivantes :</p>
       <ul className="list-disc space-y-2 pl-6">
         <li>
@@ -112,7 +112,7 @@ export const Route = createFileRoute("/confidentialite")({
         sans remettre en cause la licéité des traitements déjà effectués.
       </p>
 
-      <h2>6. Durées de conservation</h2>
+      <h2 id="conservation">6. Durées de conservation</h2>
       <p>
         Vos avis, le prénom associé et votre adresse Gmail sont conservés tant que l'avis reste en
         ligne. Ils sont supprimés sur demande, lorsque l'avis est retiré ou lors de la suppression
@@ -131,7 +131,7 @@ export const Route = createFileRoute("/confidentialite")({
         nécessaire à l'une d'elles peut s'appliquer à un ensemble restreint de données.
       </p>
 
-      <h2>7. Statistiques de visite</h2>
+      <h2 id="statistiques">7. Statistiques de visite</h2>
       <p>
         Codeblog n'utilise ni traceur publicitaire ni outil d'analyse comportementale basé sur des
         cookies publicitaires. Des journaux techniques d'accès strictement nécessaires peuvent être
@@ -144,7 +144,7 @@ export const Route = createFileRoute("/confidentialite")({
         établir un profil publicitaire ni à vous suivre sur d'autres sites.
       </p>
 
-      <h2>8. Rapports d'erreurs techniques</h2>
+      <h2 id="erreurs">8. Rapports d'erreurs techniques</h2>
       <p>
         Lorsqu'une erreur survient dans l'affichage ou le fonctionnement du Site, des informations
         techniques peuvent être enregistrées dans les journaux applicatifs pour permettre le
@@ -157,7 +157,7 @@ export const Route = createFileRoute("/confidentialite")({
         les demandent pas.
       </p>
 
-      <h2>9. Cookies et stockage sur votre appareil</h2>
+      <h2 id="cookies">9. Cookies et stockage sur votre appareil</h2>
       <p>
         Notre hébergeur dépose un seul cookie strictement nécessaire. Il garantit que chaque page
         que vous chargez provient de la même version du Site. Il ne contient aucune information vous
@@ -170,7 +170,7 @@ export const Route = createFileRoute("/confidentialite")({
         départ du Site.
       </p>
 
-      <h2>10. Prestataires techniques et services tiers</h2>
+      <h2 id="prestataires">10. Prestataires techniques et services tiers</h2>
       <p>
         <strong>Hébergement applicatif :</strong> l'infrastructure d'hébergement du Site assure la
         mise en ligne des pages et le traitement des journaux techniques de sécurité et de
@@ -195,7 +195,7 @@ export const Route = createFileRoute("/confidentialite")({
         conditions et sa politique de confidentialité.
       </p>
 
-      <h2>11. Partenariats et statistiques communiquées</h2>
+      <h2 id="partenariats">11. Partenariats et statistiques communiquées</h2>
       <p>
         Aucune donnée personnelle individuelle des lecteurs n'est vendue ou transmise aux
         partenaires. Des statistiques globales peuvent être présentées à un partenaire, par exemple
@@ -208,7 +208,7 @@ export const Route = createFileRoute("/confidentialite")({
         lui communiquer des données.
       </p>
 
-      <h2>12. Destinataires et transferts hors de l'Union européenne</h2>
+      <h2 id="transferts">12. Destinataires et transferts hors de l'Union européenne</h2>
       <p>
         Vos données ne sont ni vendues ni louées. Elles sont accessibles à l'Éditeur et, dans la
         limite nécessaire à leurs missions, aux prestataires techniques mentionnés dans cette
@@ -222,7 +222,7 @@ export const Route = createFileRoute("/confidentialite")({
         prestataire et le traitement concerné.
       </p>
 
-      <h2>13. Sécurité et incidents</h2>
+      <h2 id="securite">13. Sécurité et incidents</h2>
       <p>
         Des mesures techniques et organisationnelles raisonnables sont mises en œuvre : connexion
         chiffrée, limitation des accès et recours à des prestataires spécialisés. Aucun système
@@ -234,7 +234,7 @@ export const Route = createFileRoute("/confidentialite")({
         remplies.
       </p>
 
-      <h2>14. Vos droits</h2>
+      <h2 id="droits">14. Vos droits</h2>
       <p>
         Selon les conditions prévues par le RGPD, vous disposez d'un droit d'accès, de
         rectification, d'effacement, de limitation, d'opposition et de portabilité de vos données,
@@ -257,14 +257,14 @@ export const Route = createFileRoute("/confidentialite")({
         exception permise par la loi en cas de demandes manifestement infondées ou excessives.
       </p>
 
-      <h2>15. Mineurs</h2>
+      <h2 id="mineurs">15. Mineurs</h2>
       <p>
         Les avis sont réservés aux personnes de 15 ans et plus. En dessous de cet âge, l'accord d'un
         parent ou du titulaire de l'autorité parentale est nécessaire. Un parent peut contacter
         l'Éditeur pour demander la suppression de la contribution d'un mineur.
       </p>
 
-      <h2>16. Réclamation auprès de la CNIL</h2>
+      <h2 id="cnil">16. Réclamation auprès de la CNIL</h2>
       <p>
         Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation
         auprès de la Commission nationale de l'informatique et des libertés (CNIL) sur{" "}
@@ -279,7 +279,7 @@ export const Route = createFileRoute("/confidentialite")({
         ou auprès de l'autorité de protection des données compétente dans votre pays.
       </p>
 
-      <h2>17. Modifications de cette politique</h2>
+      <h2 id="modifications">17. Modifications de cette politique</h2>
       <p>
         Cette politique peut évoluer en cas de modification du Site, de ses prestataires, de la
         réglementation ou de l'introduction de forfaits payants. La date de mise à jour figure en
@@ -287,7 +287,7 @@ export const Route = createFileRoute("/confidentialite")({
         loi l'exige.
       </p>
 
-      <h2>18. Documents associés</h2>
+      <h2 id="documents-associes">18. Documents associés</h2>
       <p>
         Pour connaître les règles d'utilisation, de propriété intellectuelle et de responsabilité,
         consultez également les{" "}

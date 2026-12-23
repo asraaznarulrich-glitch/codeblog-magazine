@@ -35,7 +35,7 @@ export const Route = createFileRoute("/droits-auteur")({
         lorsque leurs conditions sont réunies.
       </p>
 
-      <h2>1. Titulaire des droits</h2>
+      <h2 id="titulaire">1. Titulaire des droits</h2>
       <p>
         Sauf mention contraire, l'ensemble des contenus originaux de Codeblog est la propriété de{" "}
         {SITE_OWNER} ou est publié avec l'autorisation de leurs titulaires. Ces contenus sont
@@ -48,14 +48,14 @@ export const Route = createFileRoute("/droits-auteur")({
         fichiers numériques, mise en page, charte graphique, logo et nom « Codeblog ».
       </p>
 
-      <h2>2. Absence de cession par la consultation</h2>
+      <h2 id="absence-cession">2. Absence de cession par la consultation</h2>
       <p>
         La consultation, la lecture, l'écoute ou le téléchargement d'un contenu ne transfère aucun
         droit de propriété intellectuelle. Une autorisation d'utilisation ne vaut que pour l'usage
         expressément indiqué et ne permet pas de céder ou de sous-licencier ce droit à des tiers.
       </p>
 
-      <h2>3. Usages autorisés sans demande préalable</h2>
+      <h2 id="usages-autorises">3. Usages autorisés sans demande préalable</h2>
       <p>Vous pouvez :</p>
       <ul className="list-disc space-y-2 pl-6">
         <li>partager librement l'adresse publique d'un article ou d'une catégorie ;</li>
@@ -78,7 +78,7 @@ export const Route = createFileRoute("/droits-auteur")({
         son auteur approuve votre publication, votre produit ou vos opinions.
       </p>
 
-      <h2>4. Usages interdits sans autorisation écrite</h2>
+      <h2 id="usages-interdits">4. Usages interdits sans autorisation écrite</h2>
       <p>Sauf exception légale ou autorisation écrite préalable, il est interdit de :</p>
       <ul className="list-disc space-y-2 pl-6">
         <li>
@@ -102,7 +102,7 @@ export const Route = createFileRoute("/droits-auteur")({
         </li>
       </ul>
 
-      <h2>5. Réutilisation sur d'autres sites et services</h2>
+      <h2 id="reutilisation">5. Réutilisation sur d'autres sites et services</h2>
       <p>
         La publication sur un réseau social, un forum, une chaîne vidéo, une newsletter, un site ou
         une application ne rend pas le contenu libre de droits. Une reprise autorisée doit conserver
@@ -115,7 +115,7 @@ export const Route = createFileRoute("/droits-auteur")({
         privilégiez le lien vers l'article qui les présente.
       </p>
 
-      <h2>6. Extraits de code</h2>
+      <h2 id="extraits-code">6. Extraits de code</h2>
       <p>
         Sauf licence différente clairement jointe à un extrait, les courts exemples de code publiés
         dans les articles peuvent être reproduits, adaptés et intégrés dans vos propres projets, y
@@ -133,7 +133,7 @@ export const Route = createFileRoute("/droits-auteur")({
         l'Éditeur une obligation de support, de maintenance ou de correction.
       </p>
 
-      <h2>7. Fichiers téléchargeables et licences particulières</h2>
+      <h2 id="fichiers">7. Fichiers téléchargeables et licences particulières</h2>
       <p>
         Les fichiers proposés au téléchargement sont destinés à un usage personnel et non
         commercial, sauf indication différente sur la page ou dans une licence jointe. La licence
@@ -145,7 +145,7 @@ export const Route = createFileRoute("/droits-auteur")({
         autorisation écrite lorsque la licence ne les prévoit pas expressément.
       </p>
 
-      <h2>8. Contenus de tiers et marques</h2>
+      <h2 id="tiers">8. Contenus de tiers et marques</h2>
       <p>
         Certains logos, captures d'écran, noms de produits, marques, citations ou illustrations
         peuvent appartenir à des tiers. Leur présence sur Codeblog s'effectue à titre d'information,
@@ -157,7 +157,7 @@ export const Route = createFileRoute("/droits-auteur")({
         pas que vous pouvez le reproduire librement.
       </p>
 
-      <h2>9. Avis des lecteurs</h2>
+      <h2 id="avis">9. Avis des lecteurs</h2>
       <p>
         Les avis écrits et vocaux restent la propriété de leurs auteurs. Leur publication emporte
         l'octroi à Codeblog de la licence d'affichage et de diffusion décrite dans les conditions
@@ -165,7 +165,7 @@ export const Route = createFileRoute("/droits-auteur")({
         exploitation commerciale ou publique sans l'accord de leur auteur.
       </p>
 
-      <h2>10. Extraction automatisée et intelligence artificielle</h2>
+      <h2 id="extraction-ia">10. Extraction automatisée et intelligence artificielle</h2>
       <p>
         Sans autorisation écrite, il est interdit d'extraire massivement ou systématiquement les
         contenus pour les republier, constituer un jeu de données, entraîner, affiner ou évaluer un
@@ -178,7 +178,7 @@ export const Route = createFileRoute("/droits-auteur")({
         indications techniques publiées par le Site et par la loi applicable.
       </p>
 
-      <h2>11. Demande d'autorisation</h2>
+      <h2 id="autorisation">11. Demande d'autorisation</h2>
       <p>
         Pour demander une autorisation, écrivez à{" "}
         <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary underline">
@@ -201,7 +201,7 @@ export const Route = createFileRoute("/droits-auteur")({
         objet ; une nouvelle demande est nécessaire pour un usage différent.
       </p>
 
-      <h2>12. Signaler une atteinte à vos droits</h2>
+      <h2 id="signalement">12. Signaler une atteinte à vos droits</h2>
       <p>
         Si vous estimez qu'un contenu ou un avis publié sur Codeblog porte atteinte à vos droits,
         envoyez votre signalement à{" "}
@@ -232,7 +232,7 @@ export const Route = createFileRoute("/droits-auteur")({
         obligation légale le justifie.
       </p>
 
-      <h2>13. Examen et mesures possibles</h2>
+      <h2 id="examen">13. Examen et mesures possibles</h2>
       <p>
         L'Éditeur examine les signalements suffisamment précis et peut demander des informations
         complémentaires. Si la demande apparaît fondée, le contenu peut être modifié, dépublié ou
@@ -244,7 +244,7 @@ export const Route = createFileRoute("/droits-auteur")({
         pas une reconnaissance définitive de contrefaçon.
       </p>
 
-      <h2>14. Sanctions et voies de droit</h2>
+      <h2 id="sanctions">14. Sanctions et voies de droit</h2>
       <p>
         Toute reproduction, représentation, adaptation ou exploitation non autorisée peut constituer
         une contrefaçon et exposer son auteur aux sanctions civiles et pénales prévues notamment par
@@ -257,7 +257,7 @@ export const Route = createFileRoute("/droits-auteur")({
         d'une juridiction compétente.
       </p>
 
-      <h2>15. Durée et portée territoriale</h2>
+      <h2 id="duree">15. Durée et portée territoriale</h2>
       <p>
         Les protections s'appliquent pendant toute la durée légale des droits concernés. Compte tenu
         de l'accessibilité en ligne du Site, les demandes et autorisations peuvent concerner

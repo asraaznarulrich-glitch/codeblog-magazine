@@ -105,7 +105,7 @@ function Partnerships() {
       </p>
 
       <section className="mt-12 sm:mt-16" aria-labelledby="formats">
-        <h2 id="formats" className="font-serif text-2xl text-foreground sm:text-3xl">
+        <h2 id="formats" className="scroll-mt-8 font-serif text-2xl text-foreground sm:text-3xl">
           Formats de collaboration
         </h2>
         <p className="mt-4 max-w-3xl text-muted-foreground">
@@ -124,7 +124,7 @@ function Partnerships() {
       </section>
 
       <section className="mt-14 sm:mt-20" aria-labelledby="methode">
-        <h2 id="methode" className="font-serif text-2xl text-foreground sm:text-3xl">
+        <h2 id="methode" className="scroll-mt-8 font-serif text-2xl text-foreground sm:text-3xl">
           Comment se déroule une collaboration ?
         </h2>
         <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
@@ -140,7 +140,10 @@ function Partnerships() {
 
       <section className="mt-14 grid gap-8 sm:mt-20 sm:gap-10 md:grid-cols-2">
         <div className="min-w-0">
-          <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
+          <h2
+            id="engagements"
+            className="scroll-mt-8 font-serif text-2xl text-foreground sm:text-3xl"
+          >
             Nos engagements éditoriaux
           </h2>
           <ul className="mt-6 space-y-3">
@@ -152,7 +155,10 @@ function Partnerships() {
           </ul>
         </div>
         <div className="min-w-0 bg-accent p-5 sm:p-8">
-          <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
+          <h2
+            id="transparence"
+            className="scroll-mt-8 font-serif text-2xl text-foreground sm:text-3xl"
+          >
             Transparence commerciale
           </h2>
           <p className="mt-4 text-foreground/85">
@@ -170,7 +176,7 @@ function Partnerships() {
 
       <section className="mt-14 grid gap-8 border-y border-border py-10 sm:mt-20 sm:gap-10 sm:py-12 md:grid-cols-2">
         <div className="min-w-0">
-          <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
+          <h2 id="cadre" className="scroll-mt-8 font-serif text-2xl text-foreground sm:text-3xl">
             Cadre et conditions pratiques
           </h2>
           <ul className="mt-6 list-disc space-y-3 pl-5 text-foreground/85">
@@ -204,7 +210,7 @@ function Partnerships() {
           </ul>
         </div>
         <div className="min-w-0">
-          <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
+          <h2 id="refus" className="scroll-mt-8 font-serif text-2xl text-foreground sm:text-3xl">
             Ce que Codeblog n'accepte pas
           </h2>
           <ul className="mt-6 list-disc space-y-3 pl-5 text-foreground/85">
@@ -239,7 +245,10 @@ function Partnerships() {
 
       <section className="mt-14 grid gap-8 sm:mt-20 sm:gap-10 md:grid-cols-2">
         <div className="min-w-0">
-          <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
+          <h2
+            id="resultats"
+            className="scroll-mt-8 font-serif text-2xl text-foreground sm:text-3xl"
+          >
             Résultats et protection des lecteurs
           </h2>
           <p className="mt-4 text-foreground/85">
@@ -254,7 +263,7 @@ function Partnerships() {
           </p>
         </div>
         <div className="min-w-0 bg-accent p-5 sm:p-8">
-          <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
+          <h2 id="proposer" className="scroll-mt-8 font-serif text-2xl text-foreground sm:text-3xl">
             Proposer un partenariat
           </h2>
           <p className="mt-4 text-foreground/85">

@@ -38,7 +38,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         applicable.
       </p>
 
-      <h2>1. Champ d'application</h2>
+      <h2 id="champ">1. Champ d'application</h2>
       <p>
         Cette clause s'applique à toute consultation du site Codeblog, à la lecture de ses articles,
         à l'utilisation des extraits de code, à la consultation ou au téléchargement des fichiers, à
@@ -46,7 +46,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         services tiers.
       </p>
 
-      <h2>2. Contenus fournis à titre informatif</h2>
+      <h2 id="informatif">2. Contenus fournis à titre informatif</h2>
       <p>
         Les articles, tutoriels, analyses, exemples et fichiers publiés par {SITE_OWNER} ont une
         vocation générale d'information, de documentation et de partage d'expérience. Ils ne
@@ -60,7 +60,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         nécessaire, un conseil indépendant.
       </p>
 
-      <h2>3. Opinions et indépendance éditoriale</h2>
+      <h2 id="opinions">3. Opinions et indépendance éditoriale</h2>
       <p>
         Les opinions exprimées dans les articles sont celles de leur auteur à la date de
         publication. Elles peuvent évoluer avec l'expérience, l'évolution des technologies ou la
@@ -68,7 +68,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         qu'il conviendra à vos besoins, à votre infrastructure ou à votre budget.
       </p>
 
-      <h2>4. Exactitude, actualité et exhaustivité</h2>
+      <h2 id="exactitude">4. Exactitude, actualité et exhaustivité</h2>
       <p>
         Un soin raisonnable est apporté à la préparation des contenus. Toutefois, malgré les
         vérifications effectuées, ils peuvent comporter des erreurs, des omissions, des imprécisions
@@ -81,7 +81,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         publication ou de mise à jour doivent être prises en compte avant toute utilisation.
       </p>
 
-      <h2>5. Extraits de code et expérimentations techniques</h2>
+      <h2 id="code">5. Extraits de code et expérimentations techniques</h2>
       <p>
         Les extraits de code, commandes, configurations et procédures sont fournis « en l'état », à
         titre d'exemple. Ils peuvent nécessiter une adaptation à votre environnement, à vos versions
@@ -99,7 +99,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         conséquences d'une exécution effectuée sans vérification ou sans sauvegarde.
       </p>
 
-      <h2>6. Fichiers, téléchargements et contenus multimédias</h2>
+      <h2 id="fichiers">6. Fichiers, téléchargements et contenus multimédias</h2>
       <p>
         Les images, vidéos, enregistrements audio, PDF et autres fichiers sont proposés pour
         faciliter la consultation et l'apprentissage. Leur disponibilité, leur compatibilité avec
@@ -112,7 +112,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         sauf mention écrite contraire.
       </p>
 
-      <h2>7. Liens et services externes</h2>
+      <h2 id="liens-externes">7. Liens et services externes</h2>
       <p>
         Codeblog peut renvoyer vers des sites, outils, dépôts de code, plateformes de partage,
         réseaux sociaux ou services exploités par des tiers. Ces liens sont proposés pour votre
@@ -125,7 +125,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         relation de mandat, de société ou de garantie entre Codeblog et le service concerné.
       </p>
 
-      <h2>8. Partenariats et contenus sponsorisés</h2>
+      <h2 id="partenariats">8. Partenariats et contenus sponsorisés</h2>
       <p>
         Certains contenus peuvent être réalisés dans le cadre d'un partenariat. Ils sont alors
         identifiés comme tels. Un partenariat, un échange de liens, un test de produit ou la
@@ -138,7 +138,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         partenaire ; Codeblog n'est pas partie à ce contrat sauf stipulation expresse.
       </p>
 
-      <h2>9. Avis, notes et messages des lecteurs</h2>
+      <h2 id="avis">9. Avis, notes et messages des lecteurs</h2>
       <p>
         Les avis écrits ou vocaux et les notes reflètent exclusivement l'expérience et l'opinion de
         leurs auteurs. Ils ne constituent pas des déclarations de Codeblog et ne sont pas
@@ -151,7 +151,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         intervention vaille validation de son contenu.
       </p>
 
-      <h2>10. Disponibilité et fonctionnement du Site</h2>
+      <h2 id="disponibilite">10. Disponibilité et fonctionnement du Site</h2>
       <p>
         Le Site est fourni « en l'état » et « selon disponibilité ». Aucune garantie n'est donnée
         quant à un accès ininterrompu, à l'absence d'erreurs, à la compatibilité avec tous les
@@ -163,7 +163,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         les défauts seront corrigés ni qu'un contenu retiré pourra être restauré.
       </p>
 
-      <h2>11. Limitation de responsabilité</h2>
+      <h2 id="limitation">11. Limitation de responsabilité</h2>
       <p>
         Dans toute la mesure permise par la loi applicable, {SITE_OWNER} ne pourra être tenu
         responsable des pertes de données, pertes d'exploitation, interruptions d'activité,
@@ -176,7 +176,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         ou lorsqu'une règle impérative de protection du consommateur le prévoit.
       </p>
 
-      <h2>12. Responsabilité de l'utilisateur</h2>
+      <h2 id="utilisateur">12. Responsabilité de l'utilisateur</h2>
       <p>
         Vous demeurez seul responsable de vos décisions, de vos installations, de vos sauvegardes,
         de la sécurité de vos équipements et de l'usage que vous faites des informations obtenues
@@ -184,7 +184,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         applicables aux outils ou contenus que vous utilisez.
       </p>
 
-      <h2>13. Signaler une erreur ou un contenu litigieux</h2>
+      <h2 id="signalement">13. Signaler une erreur ou un contenu litigieux</h2>
       <p>
         Si vous constatez une erreur importante, un risque de sécurité, une atteinte aux droits d'un
         tiers ou un contenu manifestement illicite, écrivez à{" "}
@@ -200,7 +200,7 @@ export const Route = createFileRoute("/non-responsabilite")({
         .
       </p>
 
-      <h2>14. Droit applicable et contact</h2>
+      <h2 id="droit-contact">14. Droit applicable et contact</h2>
       <p>
         La présente clause est régie par le droit français, sans préjudice des dispositions
         impératives applicables dans votre pays de résidence. Pour toute question, contactez{" "}

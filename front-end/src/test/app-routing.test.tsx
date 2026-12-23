@@ -10,6 +10,7 @@ describe("App routing", () => {
   it.each([
     "/",
     "/categories",
+    "/redaction",
     "/categorie/architecture-web",
     "/article/introduction-typescript",
     "/recherche",

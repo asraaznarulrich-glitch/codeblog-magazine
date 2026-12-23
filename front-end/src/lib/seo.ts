@@ -158,7 +158,7 @@ export function buildOrganizationJsonLd(origin: string): LdJsonObject {
     email: CONTACT_EMAIL,
     logo: {
       "@type": "ImageObject",
-      url: `${origin.replace(/\/+$/, "")}/favicon.svg`,
+      url: `${origin.replace(/\/+$/, "")}/icon-512.png`,
     },
     founder: {
       "@type": "Person",
@@ -179,6 +179,32 @@ export function buildBreadcrumbJsonLd(origin: string, items: BreadcrumbItem[]): 
       name: item.name,
       item: buildAbsoluteUrl(origin, item.path),
     })),
+  };
+}
+
+export function buildProfilePageJsonLd(origin: string): LdJsonObject {
+  const siteUrl = buildAbsoluteUrl(origin, "/");
+  const profileUrl = buildAbsoluteUrl(origin, "/redaction");
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    "@id": `${profileUrl}#profile`,
+    url: profileUrl,
+    name: `La rédaction — ${SITE_NAME}`,
+    inLanguage: "fr-FR",
+    isPartOf: { "@id": `${siteUrl}#website` },
+    mainEntity: {
+      "@type": "Organization",
+      "@id": `${siteUrl}#organization`,
+      name: `La rédaction ${SITE_NAME}`,
+      url: siteUrl,
+      email: CONTACT_EMAIL,
+      description: SITE_DESCRIPTION,
+      logo: {
+        "@type": "ImageObject",
+        url: `${origin.replace(/\/+$/, "")}/icon-512.png`,
+      },
+    },
   };
 }
 
@@ -219,7 +245,7 @@ export function buildBlogPostingJsonLd(origin: string, article: Article): LdJson
       url: siteUrl,
       logo: {
         "@type": "ImageObject",
-        url: `${origin.replace(/\/+$/, "")}/favicon.svg`,
+        url: `${origin.replace(/\/+$/, "")}/icon-512.png`,
       },
     },
     isAccessibleForFree: true,

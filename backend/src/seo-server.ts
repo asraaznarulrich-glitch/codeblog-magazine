@@ -30,6 +30,7 @@ export async function generateSitemapXml(
   const staticRoutes = [
     { path: "/", changefreq: "daily", priority: "1.0" },
     { path: "/categories", changefreq: "weekly", priority: "0.8" },
+    { path: "/redaction", changefreq: "weekly", priority: "0.7" },
     { path: "/partenariats", changefreq: "monthly", priority: "0.6" },
     { path: "/conditions", changefreq: "yearly", priority: "0.3" },
     { path: "/confidentialite", changefreq: "yearly", priority: "0.3" },

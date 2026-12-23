@@ -45,7 +45,7 @@ export const Route = createFileRoute("/conditions")({
         .
       </p>
 
-      <h2>1. Définitions et champ d'application</h2>
+      <h2 id="definitions">1. Définitions et champ d'application</h2>
       <p>
         Le « Site » désigne Codeblog, ses pages, articles et fonctionnalités accessibles en ligne.
         L'« Éditeur » désigne {SITE_OWNER}. Le terme « Utilisateur » désigne toute personne qui
@@ -62,7 +62,7 @@ export const Route = createFileRoute("/conditions")({
         une licence ou une offre payante ; elles devront alors être acceptées séparément.
       </p>
 
-      <h2>2. Acceptation et capacité</h2>
+      <h2 id="acceptation">2. Acceptation et capacité</h2>
       <p>
         L'utilisation du Site vaut acceptation des CGU dans leur version en ligne au jour de la
         visite. Si vous ne les acceptez pas, vous devez cesser d'utiliser le Site. Si vous utilisez
@@ -73,7 +73,7 @@ export const Route = createFileRoute("/conditions")({
         âge, l'autorisation d'un parent ou du titulaire de l'autorité parentale est nécessaire.
       </p>
 
-      <h2>3. Objet du Site</h2>
+      <h2 id="objet">3. Objet du Site</h2>
       <p>
         Codeblog est un blog éditorial consacré au code, aux technologies et aux ressources
         numériques. Il ne constitue pas un réseau social. L'Éditeur sélectionne et publie les
@@ -82,7 +82,7 @@ export const Route = createFileRoute("/conditions")({
         ci-dessous.
       </p>
 
-      <h2>4. Accès au Site et gratuité</h2>
+      <h2 id="acces">4. Accès au Site et gratuité</h2>
       <p>
         Le Site est actuellement accessible gratuitement et sans compte lecteur. L'espace de
         publication est réservé à l'Éditeur ; aucune inscription publique ne permet de devenir
@@ -101,7 +101,7 @@ export const Route = createFileRoute("/conditions")({
         volonté, sans préavis ni indemnité lorsque la loi le permet.
       </p>
 
-      <h2>5. Utilisation des articles et du code</h2>
+      <h2 id="utilisation-code">5. Utilisation des articles et du code</h2>
       <p>
         Les contenus sont publiés à titre informatif et peuvent comporter des erreurs ou devenir
         obsolètes. Les conseils, configurations et extraits de code sont fournis « en l'état », sans
@@ -114,7 +114,7 @@ export const Route = createFileRoute("/conditions")({
         vos systèmes ou données.
       </p>
 
-      <h2>6. Fichiers consultables et téléchargeables</h2>
+      <h2 id="fichiers">6. Fichiers consultables et téléchargeables</h2>
       <p>
         Les fichiers intégrés aux articles peuvent être prévisualisés et, lorsqu'un bouton de
         téléchargement est proposé, téléchargés pour un usage personnel et non commercial, sauf
@@ -135,7 +135,7 @@ export const Route = createFileRoute("/conditions")({
         .
       </p>
 
-      <h2>7. Publication d'un avis</h2>
+      <h2 id="publication-avis">7. Publication d'un avis</h2>
       <p>
         Pour laisser un avis, vous devez indiquer un prénom et une adresse Gmail valide. Seules les
         adresses Gmail sont acceptées. Votre adresse n'est jamais affichée publiquement ; votre
@@ -152,7 +152,7 @@ export const Route = createFileRoute("/conditions")({
         indicatives et peuvent évoluer à mesure que des avis sont ajoutés ou supprimés.
       </p>
 
-      <h2>8. Engagements relatifs aux avis</h2>
+      <h2 id="engagements-avis">8. Engagements relatifs aux avis</h2>
       <p>En publiant un avis, vous déclarez :</p>
       <ul className="list-disc space-y-2 pl-6">
         <li>exprimer une opinion sincère fondée sur votre propre expérience ;</li>
@@ -178,7 +178,7 @@ export const Route = createFileRoute("/conditions")({
         concernant des tiers.
       </p>
 
-      <h2>9. Licence, gestion et suppression des avis</h2>
+      <h2 id="gestion-avis">9. Licence, gestion et suppression des avis</h2>
       <p>
         Vous conservez la propriété de votre avis. Vous accordez à l'Éditeur, pour le monde entier
         et pendant la durée légale de protection, une licence gratuite, non exclusive et sans droit
@@ -201,7 +201,7 @@ export const Route = createFileRoute("/conditions")({
         signalement.
       </p>
 
-      <h2>10. Propriété intellectuelle</h2>
+      <h2 id="propriete">10. Propriété intellectuelle</h2>
       <p>
         Le Site et ses contenus sont protégés par le droit de la propriété intellectuelle. Les
         autorisations et interdictions relatives aux citations, au code, aux fichiers, aux liens, à
@@ -213,7 +213,7 @@ export const Route = createFileRoute("/conditions")({
         .
       </p>
 
-      <h2>11. Partenariats et liens commerciaux</h2>
+      <h2 id="partenariats">11. Partenariats et liens commerciaux</h2>
       <p>
         Les contenus sponsorisés ou réalisés avec un partenaire sont identifiés comme tels.
         L'existence d'un partenariat ne garantit ni la performance d'un produit, ni la conclusion
@@ -225,7 +225,7 @@ export const Route = createFileRoute("/conditions")({
         .
       </p>
 
-      <h2>12. Liens et services tiers</h2>
+      <h2 id="liens-tiers">12. Liens et services tiers</h2>
       <p>
         Le Site peut contenir des liens vers des sites, outils, réseaux sociaux ou services
         exploités par des tiers. L'Éditeur n'en contrôle ni le contenu, ni la sécurité, ni la
@@ -233,7 +233,7 @@ export const Route = createFileRoute("/conditions")({
         politiques, et Codeblog n'est pas partie aux opérations que vous réalisez avec eux.
       </p>
 
-      <h2>13. Comportements interdits</h2>
+      <h2 id="interdits">13. Comportements interdits</h2>
       <p>Il est notamment interdit de :</p>
       <ul className="list-disc space-y-2 pl-6">
         <li>
@@ -261,7 +261,7 @@ export const Route = createFileRoute("/conditions")({
         conserver les éléments nécessaires à la gestion d'un incident ou aux obligations légales.
       </p>
 
-      <h2>14. Responsabilité</h2>
+      <h2 id="responsabilite">14. Responsabilité</h2>
       <p>
         Dans les limites autorisées par la loi, l'Éditeur ne saurait être tenu responsable des
         dommages directs ou indirects résultant de l'utilisation du Site, de l'interprétation des
@@ -278,7 +278,7 @@ export const Route = createFileRoute("/conditions")({
         .
       </p>
 
-      <h2>15. Données personnelles</h2>
+      <h2 id="donnees">15. Données personnelles</h2>
       <p>
         Les catégories de données traitées, leurs finalités, leurs durées de conservation, les
         services destinataires et vos droits sont décrits dans la{" "}
@@ -288,7 +288,7 @@ export const Route = createFileRoute("/conditions")({
         .
       </p>
 
-      <h2>16. Modification des CGU et évolution du Site</h2>
+      <h2 id="modification">16. Modification des CGU et évolution du Site</h2>
       <p>
         L'Éditeur peut modifier les CGU pour tenir compte d'une évolution du Site, de la loi ou de
         ses pratiques. La date de mise à jour figure en haut de cette page. La version applicable
@@ -301,7 +301,7 @@ export const Route = createFileRoute("/conditions")({
         ou une fonctionnalité, sans que cela crée un droit au maintien définitif du service.
       </p>
 
-      <h2>17. Nullité partielle, non-renonciation et intégralité</h2>
+      <h2 id="nullite">17. Nullité partielle, non-renonciation et intégralité</h2>
       <p>
         Si une stipulation est déclarée invalide ou inapplicable, les autres dispositions demeurent
         en vigueur dans la mesure permise par la loi. Le fait de ne pas invoquer immédiatement un
@@ -313,7 +313,7 @@ export const Route = createFileRoute("/conditions")({
         service déterminé.
       </p>
 
-      <h2>18. Droit applicable et règlement des litiges</h2>
+      <h2 id="litiges">18. Droit applicable et règlement des litiges</h2>
       <p>
         Les CGU sont régies par le droit français, sans priver les consommateurs des protections
         impératives de leur pays de résidence. En cas de difficulté, contactez d'abord l'Éditeur
@@ -326,7 +326,7 @@ export const Route = createFileRoute("/conditions")({
         médiateur seront communiquées lorsqu'une telle obligation est applicable à l'Éditeur.
       </p>
 
-      <h2>19. Contact</h2>
+      <h2 id="contact">19. Contact</h2>
       <p>
         Pour toute question, réclamation ou demande concernant les CGU :{" "}
         <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary underline">

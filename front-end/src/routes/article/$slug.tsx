@@ -1,5 +1,4 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   articleAttachmentsQuery,
@@ -17,10 +16,10 @@ import {
   resolveOriginFromMatches,
   type BreadcrumbItem,
 } from "@/lib/seo";
-import { SITE_OWNER } from "@/lib/site";
-import { supabase } from "@backend/supabase";
+import { CONTACT_EMAIL, SITE_NAME, SITE_OWNER } from "@/lib/site";
 import { ArticleAttachments } from "@/components/blog/ArticleAttachments";
 import { ArticleReviews } from "@/components/blog/ArticleReviews";
+import { BlogMark } from "@/components/blog/BrandMark";
 import { ShareLinks } from "@/components/blog/ShareLinks";
 import { Breadcrumbs } from "@/components/blog/Breadcrumbs";
 
@@ -99,67 +98,9 @@ export const Route = createFileRoute("/article/$slug")({
 
 function ArticlePage() {
   const { slug } = Route.useParams();
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [averageReadingSeconds, setAverageReadingSeconds] = useState<number | null>(null);
   const { data: a } = useSuspenseQuery(articleQuery(slug));
   const { data: attachments } = useSuspenseQuery(articleAttachmentsQuery(a?.id ?? ""));
   const { data: reviews } = useSuspenseQuery(articleReviewsQuery(a?.id ?? ""));
-
-
-  useEffect(() => {
-    if (!a?.id || typeof document === "undefined") return;
-    const sessionId = crypto.randomUUID();
-    let authReady = false;
-    let currentUserIsAdmin = false;
-    let activeSeconds = 0;
-    let flushing = false;
-    void supabase.auth.getSession().then(async ({ data }) => {
-      currentUserIsAdmin =
-        data.session?.user.email?.toLowerCase() === "asraaznarulrich@gmail.com" &&
-        data.session?.user.app_metadata?.role === "admin";
-      setIsAdmin(currentUserIsAdmin);
-      authReady = true;
-      if (currentUserIsAdmin) {
-        const { data: stats, error } = await supabase.rpc("get_admin_article_reading_stats");
-        if (!error && Array.isArray(stats)) {
-          const articleStats = stats.find((item: { article_id?: string }) => item.article_id === a.id);
-          const totalSeconds = Number(articleStats?.total_seconds) || 0;
-          const sessions = Number(articleStats?.session_count) || 0;
-          setAverageReadingSeconds(sessions > 0 ? Math.round(totalSeconds / sessions) : 0);
-        }
-      }
-    });
-    const flushReadingTime = async () => {
-      if (!authReady || currentUserIsAdmin || flushing || activeSeconds < 1) return;
-      const seconds = Math.min(activeSeconds, 30);
-      activeSeconds -= seconds;
-      flushing = true;
-      const { error } = await supabase.from("article_reading_sessions").insert({
-        article_id: a.id, session_id: sessionId, seconds_read: seconds,
-      });
-      if (error) activeSeconds += seconds;
-      flushing = false;
-    };
-    const timer = window.setInterval(() => {
-      if (authReady && !currentUserIsAdmin && document.visibilityState === "visible" && document.hasFocus()) {
-        activeSeconds += 1;
-        if (activeSeconds >= 15) void flushReadingTime();
-      }
-    }, 1000);
-    const handleVisibilityChange = () => {
-      if (document.visibilityState !== "visible") void flushReadingTime();
-    };
-    const handlePageHide = () => void flushReadingTime();
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("pagehide", handlePageHide);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("pagehide", handlePageHide);
-      void flushReadingTime();
-    };
-  }, [a?.id]);
-
   if (!a) return null;
 
   const breadcrumbs = articleBreadcrumbs(a);
@@ -197,7 +138,13 @@ function ArticlePage() {
         )}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <span>
-            Par <strong className="font-medium text-foreground">{authorName}</strong>
+            Par{" "}
+            <Link
+              to="/redaction"
+              className="font-medium text-foreground hover:text-primary hover:underline"
+            >
+              {authorName}
+            </Link>
           </span>
           {a.published_at && (
             <>
@@ -219,19 +166,6 @@ function ArticlePage() {
           <span>{readingMinutes} min de lecture</span>
         </div>
       </header>
-
-      {isAdmin && averageReadingSeconds !== null && (
-        <aside
-          className="mx-auto mt-5 max-w-3xl px-4 sm:px-6"
-          aria-label="Statistiques administrateur du temps de lecture"
-        >
-          <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-foreground">
-            <span className="font-semibold">Statistique admin — </span>
-            Temps de lecture moyen :{" "}
-            <strong>{averageReadingSeconds} secondes</strong>
-          </div>
-        </aside>
-      )}
 
       {safeCover && (
         <figure className="mx-auto mt-10 max-w-6xl px-4 sm:mt-12 sm:px-6">
@@ -264,6 +198,46 @@ function ArticlePage() {
       <div className="mx-auto mt-12 max-w-2xl border-t border-border px-4 pt-8 sm:px-6">
         <ShareLinks title={a.title} />
       </div>
+
+      <aside aria-label="À propos de la rédaction" className="mx-auto mt-10 max-w-2xl px-4 sm:px-6">
+        <div className="flex flex-col gap-4 border border-border bg-accent/40 p-5 sm:flex-row sm:items-start sm:gap-5 sm:p-6">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-border bg-background">
+            <BlogMark className="h-7 w-7" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+              À propos de la rédaction
+            </p>
+            <p className="mt-1 font-serif text-lg text-foreground">La rédaction {SITE_NAME}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Guides techniques, retours d'expérience et ressources pratiques vérifiés selon notre
+              charte éditoriale. Signalez une correction ou contactez l'équipe à{" "}
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                className="break-all font-medium text-primary hover:underline"
+              >
+                {CONTACT_EMAIL}
+              </a>
+              .
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
+              <Link to="/redaction" className="text-primary hover:underline">
+                Voir tous les articles
+              </Link>
+              <Link
+                to="/redaction"
+                hash="charte"
+                className="text-foreground/80 hover:text-primary hover:underline"
+              >
+                Charte éditoriale
+              </Link>
+              <a href="/rss.xml" className="text-foreground/80 hover:text-primary hover:underline">
+                Flux RSS
+              </a>
+            </div>
+          </div>
+        </div>
+      </aside>
 
       <ArticleReviews articleId={a.id} reviews={reviews} />
     </article>

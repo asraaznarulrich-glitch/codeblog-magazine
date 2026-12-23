@@ -15,13 +15,7 @@ import type { ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { SiteHeader, SiteFooter } from "../components/blog/Layout";
 import { buildOrganizationJsonLd, buildWebsiteJsonLd } from "../lib/seo";
-import {
-  buildAbsoluteUrl,
-  resolveSiteOrigin,
-  SITE_DESCRIPTION,
-  SITE_OWNER,
-  SITE_TITLE,
-} from "../lib/site";
+import { resolveSiteOrigin, SITE_DESCRIPTION, SITE_OWNER, SITE_TITLE } from "../lib/site";
 
 const getSiteOrigin = createServerFn({ method: "GET" }).handler(() => {
   return resolveSiteOrigin(getRequest());
@@ -90,15 +84,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   },
   head: ({ loaderData }) => {
     const origin = loaderData?.origin ?? resolveSiteOrigin();
-    const socialImage = buildAbsoluteUrl(origin, "/og-default.jpg");
-    const canonicalUrl = buildAbsoluteUrl(origin, "/");
     return {
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
         { name: "color-scheme", content: "light" },
         { name: "format-detection", content: "telephone=no" },
-        { name: "theme-color", content: "#101827" },
+        { name: "theme-color", content: "#1d4ed8" },
         { name: "mobile-web-app-capable", content: "yes" },
         { name: "apple-mobile-web-app-title", content: "Codeblog" },
         { title: SITE_TITLE },
@@ -107,15 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:site_name", content: "Codeblog" },
         { property: "og:locale", content: "fr_FR" },
         { property: "og:type", content: "website" },
-        { property: "og:title", content: SITE_TITLE },
-        { property: "og:description", content: SITE_DESCRIPTION },
-        { property: "og:url", content: canonicalUrl },
-        { property: "og:image", content: socialImage },
-        { property: "og:image:alt", content: "Codeblog — Magazine numérique francophone" },
         { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:title", content: SITE_TITLE },
-        { name: "twitter:description", content: SITE_DESCRIPTION },
-        { name: "twitter:image", content: socialImage },
         { "script:ld+json": buildWebsiteJsonLd(origin) },
         { "script:ld+json": buildOrganizationJsonLd(origin) },
       ],
@@ -127,8 +111,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           rel: "stylesheet",
           href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap",
         },
-        { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-        { rel: "apple-touch-icon", href: "/favicon.svg" },
+        { rel: "icon", href: "/favicon.ico", sizes: "48x48 32x32 16x16" },
+        { rel: "icon", href: "/favicon-48x48.png", type: "image/png", sizes: "48x48" },
+        { rel: "icon", href: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+        { rel: "icon", href: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
+        { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
         { rel: "manifest", href: "/site.webmanifest" },
         {
           rel: "alternate",
