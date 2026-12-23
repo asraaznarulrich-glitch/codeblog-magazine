@@ -27,22 +27,14 @@ type StaticRoutePath =
   | "/confidentialite"
   | "/conditions"
   | "/droits-auteur"
-  | "/non-responsabilite"
-  | "/admin";
-
-type AdminTabParam = "articles" | "editor" | "categories" | "reviews";
+  | "/non-responsabilite";
 
 type MenuSubItem =
   | {
       kind: "route";
       label: string;
-      to: Exclude<StaticRoutePath, "/admin">;
+      to: StaticRoutePath;
       hash?: string;
-    }
-  | {
-      kind: "admin";
-      label: string;
-      tab?: AdminTabParam;
     }
   | {
       kind: "category";
@@ -64,12 +56,11 @@ type MenuSectionId =
   | "confidentialite"
   | "conditions"
   | "droits-auteur"
-  | "non-responsabilite"
-  | "admin";
+  | "non-responsabilite";
 
 type MenuSection = {
   id: MenuSectionId;
-  group: "explore" | "info" | "admin";
+  group: "explore" | "info";
   label: string;
   to: StaticRoutePath;
   openLabel: string;
@@ -579,24 +570,10 @@ const menuSections: MenuSection[] = [
       },
     ],
   },
-  {
-    id: "admin",
-    group: "admin",
-    label: "Espace auteur (Admin)",
-    to: "/admin",
-    openLabel: "Ouvrir l'espace auteur",
-    subItems: [
-      { kind: "admin", label: "Articles publiés & brouillons", tab: "articles" },
-      { kind: "admin", label: "Rédiger un article", tab: "editor" },
-      { kind: "admin", label: "Gérer les catégories", tab: "categories" },
-      { kind: "admin", label: "Gérer les avis", tab: "reviews" },
-    ],
-  },
 ];
 
 const exploreSections = menuSections.filter((s) => s.group === "explore");
 const infoSections = menuSections.filter((s) => s.group === "info");
-const adminSections = menuSections.filter((s) => s.group === "admin");
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -689,16 +666,6 @@ export function SiteHeader() {
       );
     }
 
-    if (item.kind === "admin") {
-      return (
-        <DropdownMenuItem key={`admin-${item.tab ?? "default"}`} asChild className={itemClass}>
-          <Link to="/admin" search={item.tab ? { tab: item.tab } : {}} onClick={closeMenu}>
-            {item.label}
-          </Link>
-        </DropdownMenuItem>
-      );
-    }
-
     return (
       <DropdownMenuItem key={`${item.to}-${item.hash ?? index}`} asChild className={itemClass}>
         <Link to={item.to} hash={item.hash} onClick={closeMenu}>
@@ -753,8 +720,6 @@ export function SiteHeader() {
                   Informations
                 </DropdownMenuLabel>
                 {infoSections.map(renderSectionButton)}
-                <DropdownMenuSeparator className="my-2" />
-                {adminSections.map(renderSectionButton)}
               </div>
             ) : (
               <div>

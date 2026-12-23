@@ -57,7 +57,7 @@ function Index() {
           <div className="mt-8">
             <EmptyState
               title="Bientôt les premiers articles"
-              text="La rédaction prépare les premières publications. Utilisez l'espace auteur pour publier un article."
+              text="La rédaction prépare les premières publications. Revenez prochainement pour découvrir nos articles."
             />
           </div>
         ) : (

@@ -55,7 +55,7 @@ function Categories() {
         <div className="mt-10">
           <EmptyState
             title="Aucune catégorie publiée pour l'instant"
-            text="Créez votre première catégorie depuis l'espace auteur (/admin) pour classer vos prochains articles."
+            text="Les rubriques du magazine apparaîtront ici dès la publication des premiers articles."
           />
         </div>
       ) : (
