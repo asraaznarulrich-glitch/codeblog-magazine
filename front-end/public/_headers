@@ -16,6 +16,9 @@
 /icon-*.png
   Cache-Control: public, max-age=86400
 
+/brand-mark.png
+  Cache-Control: public, max-age=86400
+
 /og-default.jpg
   Cache-Control: public, max-age=86400
 

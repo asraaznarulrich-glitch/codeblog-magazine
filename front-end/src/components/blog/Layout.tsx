@@ -23,6 +23,8 @@ type StaticRoutePath =
   | "/categories"
   | "/redaction"
   | "/abonnement"
+  | "/souscrire"
+  | "/acces-gratuit"
   | "/recherche"
   | "/partenariats"
   | "/politique-adhesion"
@@ -170,37 +172,6 @@ const menuSections: MenuSection[] = [
         hash: "resultats",
       },
       { kind: "route", label: "Proposer un partenariat", to: "/partenariats", hash: "proposer" },
-    ],
-  },
-  {
-    id: "abonnement",
-    group: "explore",
-    label: "S'abonner",
-    to: "/abonnement",
-    openLabel: "Ouvrir la page S'abonner",
-    subItems: [
-      { kind: "route", label: "Nos 5 forfaits", to: "/abonnement", hash: "forfaits" },
-      {
-        kind: "route",
-        label: "Pourquoi choisir un plan plutôt que l'autre",
-        to: "/abonnement",
-        hash: "choisir-un-plan",
-      },
-      { kind: "route", label: "Comparer les offres", to: "/abonnement", hash: "comparatif" },
-      {
-        kind: "route",
-        label: "Souscrire à un forfait",
-        to: "/abonnement",
-        hash: "souscription",
-      },
-      { kind: "route", label: "Politique d'adhésion", to: "/politique-adhesion" },
-      { kind: "route", label: "Flux RSS gratuit", to: "/abonnement", hash: "rss" },
-      {
-        kind: "route",
-        label: "Questions & désabonnement",
-        to: "/abonnement",
-        hash: "faq",
-      },
     ],
   },
   {
@@ -893,9 +864,6 @@ export function SiteFooter() {
           </Link>
           <Link to="/redaction" className="hover:text-primary">
             La rédaction
-          </Link>
-          <Link to="/abonnement" className="hover:text-primary">
-            S'abonner
           </Link>
           <Link to="/partenariats" className="hover:text-primary">
             Partenariats

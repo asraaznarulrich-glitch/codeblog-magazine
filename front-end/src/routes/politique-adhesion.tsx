@@ -10,7 +10,6 @@ import { CONTACT_EMAIL, LAST_UPDATE, SITE_NAME } from "@/lib/site";
 
 const breadcrumbs: BreadcrumbItem[] = [
   { name: "Accueil", path: "/" },
-  { name: "S'abonner", path: "/abonnement" },
   { name: "Politique d'adhésion", path: "/politique-adhesion" },
 ];
 
@@ -29,12 +28,17 @@ export const Route = createFileRoute("/politique-adhesion")({
   component: () => (
     <Prose title="Politique d'adhésion" breadcrumbs={breadcrumbs}>
       <p className="text-sm text-muted-foreground">Dernière mise à jour : {LAST_UPDATE}</p>
+      <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-foreground">
+        <strong>Information :</strong> les nouvelles inscriptions et souscriptions sont actuellement
+        bloquées et fermées au public. Pour toute demande, écrivez à{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary underline">
+          {CONTACT_EMAIL}
+        </a>
+        .
+      </p>
       <p>
-        La présente politique d'adhésion encadre la souscription aux forfaits proposés sur la page{" "}
-        <Link to="/abonnement" className="text-primary underline">
-          S'abonner
-        </Link>{" "}
-        de {SITE_NAME}. Elle complète nos{" "}
+        La présente politique d'adhésion encadre la souscription aux forfaits de {SITE_NAME}. Elle
+        complète nos{" "}
         <Link to="/conditions" className="text-primary underline">
           Conditions d'utilisation
         </Link>
@@ -56,49 +60,54 @@ export const Route = createFileRoute("/politique-adhesion")({
         l'acceptation sans réserve de la présente politique.
       </p>
 
-      <h2 id="forfaits">2. Les 5 forfaits d'adhésion</h2>
-      <p>{SITE_NAME} propose cinq formules distinctes :</p>
+      <h2 id="forfaits">2. Module gratuit séparé et 4 forfaits payants</h2>
+      <p>
+        {SITE_NAME} sépare strictement l'<strong>accès gratuit</strong> (module indépendant
+        Découverte) des <strong>4 forfaits payants</strong> gérés dans leur propre parcours de
+        souscription (actuellement fermé au public) :
+      </p>
       <ul className="list-disc space-y-1.5 pl-6">
         <li>
-          <strong>Découverte (gratuit)</strong> : lecture des articles publics, newsletter
-          hebdomadaire, flux RSS et dépôt d'avis.
+          <strong>Module gratuit — Découverte (0 €)</strong> : lecture des articles publics récents
+          (30 derniers jours), résumé hebdomadaire fixe et flux RSS public, sans archives, sans PDF
+          ni support dédié.
         </li>
         <li>
-          <strong>Lecteur</strong> : accès complet aux archives éditoriales, choix libre de la
-          fréquence d'envoi et suivi des rubriques favorites.
+          <strong>Lecteur (7 €/mois · 67 €/an)</strong> : 100 % des archives éditoriales, fréquence
+          au choix, alertes ciblées par rubrique, lecture sans pub et support sous 72 h.
         </li>
         <li>
-          <strong>Développeur</strong> : guides PDF, fiches techniques téléchargeables, extraits de
-          code commentés et alertes ciblées par thème.
+          <strong>Développeur (15 €/mois · 144 €/an)</strong> : tout Lecteur plus 20 guides
+          PDF/mois, extraits de code commentés, checklists d'audit et support sous 24 h ouvrées.
         </li>
         <li>
-          <strong>Pro</strong> : études de cas d'architecture approfondies, ressources audio/vidéo,
-          accès anticipé aux grands dossiers et support prioritaire.
+          <strong>Pro (35 €/mois · 336 €/an)</strong> : tout Développeur plus téléchargements
+          illimités, études de cas d'architecture, audio/vidéo et ateliers, accès anticipé 7 jours,
+          1 Q&amp;A asynchrone/mois et support sous 12 h ouvrées.
         </li>
         <li>
-          <strong>Équipe</strong> : accès partagé jusqu'à 10 lecteurs d'une même organisation,
-          partage interne des ressources et interlocuteur dédié.
+          <strong>Équipe (99 €/mois · 950 €/an)</strong> : tout Pro pour 10 collaborateurs, licence
+          de partage interne, atelier privé trimestriel de 60 min, 2 sujets prioritaires/trimestre
+          et interlocuteur dédié (SLA 4 h ouvrées).
         </li>
       </ul>
       <p>
-        Pour comparer ces formules en détail, consultez le guide{" "}
-        <Link to="/abonnement" hash="choisir-un-plan" className="text-primary underline">
-          Pourquoi choisir un plan plutôt que l'autre
-        </Link>{" "}
-        ainsi que le{" "}
-        <Link to="/abonnement" hash="comparatif" className="text-primary underline">
-          tableau comparatif des forfaits
-        </Link>
+        Les pages publiques d'inscription et de comparaison sont actuellement verrouillées. Pour
+        toute question sur une offre existante, écrivez à{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary underline">
+          {CONTACT_EMAIL}
+        </a>
         .
       </p>
 
       <h2 id="inscription">3. Inscription et activation</h2>
       <p>
-        Le forfait <strong>Découverte</strong> est gratuit et actif dès validation du formulaire
-        d'inscription. Pour les forfaits payants (<em>Lecteur</em>, <em>Développeur</em>,{" "}
-        <em>Pro</em> et <em>Équipe</em>), aucun débit bancaire n'est effectué automatiquement depuis
-        le site : la demande est enregistrée avec le forfait et le cycle choisis, puis la rédaction
-        communique par e-mail les modalités de règlement et d'activation.
+        Lorsque le module gratuit <strong>Découverte</strong> est ouvert, l'inscription est active
+        dès validation. Pour les 4 forfaits payants (<em>Lecteur</em>, <em>Développeur</em>,{" "}
+        <em>Pro</em> et <em>Équipe</em>), aucun débit bancaire n'est effectué automatiquement en
+        ligne : la demande est enregistrée avec le forfait et le cycle choisis, puis la rédaction
+        communique par e-mail les modalités de règlement et d'activation. Ces parcours sont
+        actuellement bloqués et fermés aux nouvelles inscriptions.
       </p>
       <p>
         Chaque adhérent s'engage à fournir une adresse e-mail exacte et à en informer la rédaction
@@ -109,11 +118,8 @@ export const Route = createFileRoute("/politique-adhesion")({
       <p>
         Les forfaits payants sont proposés selon deux cycles : <strong>mensuel</strong> (sans
         engagement de durée longue) ou <strong>annuel</strong> (avec une remise de 20 % par rapport
-        au tarif mensuel équivalent). Les tarifs affichés sont indiqués en euros sur la page{" "}
-        <Link to="/abonnement" hash="forfaits" className="text-primary underline">
-          Nos 5 forfaits
-        </Link>
-        .
+        au tarif mensuel équivalent). Les tarifs applicables sont indiqués en euros dans la section
+        2 ci-dessus.
       </p>
       <p>
         Toute évolution tarifaire éventuelle est annoncée par e-mail avant renouvellement et ne

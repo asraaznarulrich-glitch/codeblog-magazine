@@ -11,6 +11,7 @@ import {
   FolderPlus,
   ImagePlus,
   Link2,
+  Lock,
   LogOut,
   Mail,
   MessageSquare,
@@ -62,9 +63,10 @@ import {
   type Category,
 } from "@backend/articles";
 import { sanitizeArticleHtml, sanitizeSafeUrl } from "@backend/sanitize";
+import { SUBSCRIPTIONS_LOCKED } from "@backend/subscription-lock";
 import {
   deleteAdminSubscriber,
-  getPlanById,
+  getPlanSummaryById,
   listAdminSubscribers,
   updateAdminSubscriberStatus,
   type NewsletterSubscriber,
@@ -354,6 +356,7 @@ function AdminPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
+  const [subscriberSegment, setSubscriberSegment] = useState<"paid" | "free">("paid");
   const [subscribersMissingTable, setSubscribersMissingTable] = useState(false);
   const [updatingSubscriberId, setUpdatingSubscriberId] = useState<string | null>(null);
   const [copiedSubscribers, setCopiedSubscribers] = useState(false);
@@ -820,7 +823,10 @@ function AdminPage() {
 
   async function handleCopyActiveSubscriberEmails() {
     const activeEmails = subscribers
-      .filter((item) => item.status === "active")
+      .filter((item) => {
+        const isPaid = getPlanSummaryById(item.plan_id).isPaid;
+        return item.status === "active" && (subscriberSegment === "paid" ? isPaid : !isPaid);
+      })
       .map((item) => item.email);
     if (activeEmails.length === 0) return;
     try {
@@ -2103,207 +2109,301 @@ function AdminPage() {
         </section>
       )}
 
-      {activeTab === "subscribers" && (
-        <section className="mt-8" aria-label="Gestion des abonnés à la newsletter">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
-            <div>
-              <h2 className="font-serif text-2xl text-foreground">Abonnés à la newsletter</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Les adresses e-mail restent strictement privées et ne sont accessibles que dans cet
-                espace d'administration.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {subscribers.filter((s) => s.status === "active").length} actif
-                {subscribers.filter((s) => s.status === "active").length > 1 ? "s" : ""} ·{" "}
-                {subscribers.length} total
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={subscribers.every((s) => s.status !== "active")}
-                onClick={() => void handleCopyActiveSubscriberEmails()}
-                className="rounded-none"
-              >
-                {copiedSubscribers ? (
-                  <>
-                    <Check aria-hidden="true" className="h-4 w-4 text-primary" />
-                    Adresses copiées
-                  </>
-                ) : (
-                  <>
-                    <Copy aria-hidden="true" className="h-4 w-4" />
-                    Copier les actifs
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-
-          {subscribersMissingTable ? (
-            <div className="mt-8 border border-primary/40 bg-accent/50 p-6">
-              <div className="flex items-start gap-3">
-                <Database aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-                <div className="min-w-0">
-                  <h3 className="font-serif text-xl text-foreground">
-                    Table newsletter_subscribers non créée
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-foreground/85">
-                    Exécutez le fichier{" "}
-                    <code className="border border-border bg-background px-1.5 py-0.5 font-mono text-xs">
-                      backend/supabase/subscriptions.sql
-                    </code>{" "}
-                    dans le SQL Editor de votre projet Supabase pour activer l'enregistrement et la
-                    gestion des abonnés.
+      {activeTab === "subscribers" &&
+        (() => {
+          const paidSubscribers = subscribers.filter((s) => getPlanSummaryById(s.plan_id).isPaid);
+          const freeSubscribers = subscribers.filter((s) => !getPlanSummaryById(s.plan_id).isPaid);
+          const visibleSubscribers =
+            subscriberSegment === "paid" ? paidSubscribers : freeSubscribers;
+          return (
+            <section className="mt-8" aria-label="Gestion des abonnés">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+                <div>
+                  <h2 className="font-serif text-2xl text-foreground">
+                    Abonnés payants &amp; lecteurs gratuits
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Les deux modules sont séparés : les demandes de forfaits payants n'apparaissent
+                    jamais dans la liste de la newsletter gratuite.
                   </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {visibleSubscribers.filter((s) => s.status === "active").length} actif
+                    {visibleSubscribers.filter((s) => s.status === "active").length > 1
+                      ? "s"
+                      : ""}{" "}
+                    · {visibleSubscribers.length} total
+                  </span>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => void loadWorkspaceData()}
-                    className="mt-4 rounded-none bg-background"
+                    disabled={visibleSubscribers.every((s) => s.status !== "active")}
+                    onClick={() => void handleCopyActiveSubscriberEmails()}
+                    className="rounded-none"
                   >
-                    Revérifier
+                    {copiedSubscribers ? (
+                      <>
+                        <Check aria-hidden="true" className="h-4 w-4 text-primary" />
+                        Adresses copiées
+                      </>
+                    ) : (
+                      <>
+                        <Copy aria-hidden="true" className="h-4 w-4" />
+                        Copier les actifs
+                      </>
+                    )}
                   </Button>
                 </div>
               </div>
-            </div>
-          ) : subscribers.length === 0 ? (
-            <div className="mt-8 border border-dashed border-border p-12 text-center">
-              <p className="font-serif text-2xl text-foreground">Aucun abonné pour le moment</p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Les lecteurs inscrits depuis la page{" "}
-                <Link to="/abonnement" className="text-primary underline">
-                  S'abonner
-                </Link>{" "}
-                apparaîtront ici.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-6 overflow-x-auto border border-border">
-              <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    <th className="px-4 py-3">Abonné</th>
-                    <th className="px-4 py-3">Forfait</th>
-                    <th className="px-4 py-3">Fréquence</th>
-                    <th className="px-4 py-3">Rubriques</th>
-                    <th className="px-4 py-3">Statut</th>
-                    <th className="px-4 py-3">Inscription</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border bg-background">
-                  {subscribers.map((subscriber) => {
-                    const plan = getPlanById(subscriber.plan_id);
-                    const cycleLabel =
-                      plan.monthlyPriceEur === 0
-                        ? "Gratuit"
-                        : subscriber.billing_cycle === "annual"
-                          ? `${plan.annualPriceEur} € / an`
-                          : `${plan.monthlyPriceEur} € / mois`;
-                    const frequencyLabel =
-                      subscriber.frequency === "instant"
-                        ? "Chaque article"
-                        : subscriber.frequency === "monthly"
-                          ? "Mensuelle"
-                          : "Hebdomadaire";
-                    const nextStatus: SubscriptionStatus =
-                      subscriber.status === "active" ? "unsubscribed" : "active";
-                    return (
-                      <tr key={subscriber.id}>
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-foreground break-all">
-                            {subscriber.email}
-                          </div>
-                          {subscriber.first_name && (
-                            <div className="text-xs text-muted-foreground">
-                              {subscriber.first_name}
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-foreground">{plan.name}</div>
-                          <div className="text-xs text-muted-foreground">{cycleLabel}</div>
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground">{frequencyLabel}</td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">
-                          {subscriber.topics.length > 0 ? subscriber.topics.join(", ") : "Toutes"}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-block border px-2 py-0.5 text-xs ${
-                              subscriber.status === "active"
-                                ? "border-primary/40 bg-accent/60 text-primary"
-                                : "border-border bg-muted/40 text-muted-foreground"
-                            }`}
-                          >
-                            {subscriber.status === "active" ? "Actif" : "Désabonné"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
-                          {formatDate(subscriber.created_at)}
-                        </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={updatingSubscriberId === subscriber.id}
-                              onClick={() =>
-                                void handleToggleSubscriberStatus(subscriber, nextStatus)
-                              }
-                              className="rounded-none text-xs"
-                            >
-                              {subscriber.status === "active" ? "Désabonner" : "Réactiver"}
-                            </Button>
-                            {confirmDeleteSubscriberId === subscriber.id ? (
-                              <>
-                                <Button
-                                  type="button"
-                                  variant="destructive"
-                                  size="sm"
-                                  onClick={() => void handleDeleteSubscriber(subscriber.id)}
-                                  className="rounded-none text-xs"
-                                >
-                                  Confirmer
-                                </Button>
+
+              {SUBSCRIPTIONS_LOCKED && (
+                <div
+                  role="status"
+                  className="mt-5 flex items-start gap-3 border border-primary/40 bg-accent/50 px-4 py-3 text-sm text-foreground"
+                >
+                  <Lock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <p className="leading-relaxed">
+                    <strong>Section « S'abonner » verrouillée :</strong> les pages{" "}
+                    <code className="border border-border bg-background px-1 py-0.5 font-mono text-xs">
+                      /abonnement
+                    </code>
+                    ,{" "}
+                    <code className="border border-border bg-background px-1 py-0.5 font-mono text-xs">
+                      /souscrire
+                    </code>{" "}
+                    et{" "}
+                    <code className="border border-border bg-background px-1 py-0.5 font-mono text-xs">
+                      /acces-gratuit
+                    </code>{" "}
+                    sont bloquées pour le public et réservées aux administrateurs connectés. Pour
+                    bloquer aussi les insertions directes dans la base Supabase, exécutez{" "}
+                    <code className="border border-border bg-background px-1 py-0.5 font-mono text-xs">
+                      backend/supabase/subscriptions-lock.sql
+                    </code>{" "}
+                    dans le SQL Editor.
+                  </p>
+                </div>
+              )}
+
+              <div
+                role="tablist"
+                aria-label="Séparer les abonnés payants et gratuits"
+                className="mt-5 flex flex-wrap gap-2"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={subscriberSegment === "paid"}
+                  onClick={() => setSubscriberSegment("paid")}
+                  className={`cursor-pointer border px-4 py-2 text-sm font-medium transition-colors ${
+                    subscriberSegment === "paid"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-background text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Forfaits payants ({paidSubscribers.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={subscriberSegment === "free"}
+                  onClick={() => setSubscriberSegment("free")}
+                  className={`cursor-pointer border px-4 py-2 text-sm font-medium transition-colors ${
+                    subscriberSegment === "free"
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-background text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Accès gratuit — Newsletter ({freeSubscribers.length})
+                </button>
+              </div>
+
+              {subscribersMissingTable ? (
+                <div className="mt-8 border border-primary/40 bg-accent/50 p-6">
+                  <div className="flex items-start gap-3">
+                    <Database aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                    <div className="min-w-0">
+                      <h3 className="font-serif text-xl text-foreground">
+                        Table newsletter_subscribers non créée
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-foreground/85">
+                        Exécutez le fichier{" "}
+                        <code className="border border-border bg-background px-1.5 py-0.5 font-mono text-xs">
+                          backend/supabase/subscriptions.sql
+                        </code>{" "}
+                        dans le SQL Editor de votre projet Supabase pour activer l'enregistrement et
+                        la gestion des abonnés.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void loadWorkspaceData()}
+                        className="mt-4 rounded-none bg-background"
+                      >
+                        Revérifier
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ) : visibleSubscribers.length === 0 ? (
+                <div className="mt-8 border border-dashed border-border p-12 text-center">
+                  <p className="font-serif text-2xl text-foreground">
+                    {subscriberSegment === "paid"
+                      ? "Aucune demande de forfait payant"
+                      : "Aucun lecteur gratuit pour le moment"}
+                  </p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {subscriberSegment === "paid" ? (
+                      <>
+                        Les demandes soumises depuis{" "}
+                        <Link to="/souscrire" className="text-primary underline">
+                          Souscrire à un forfait payant
+                        </Link>{" "}
+                        apparaîtront ici.
+                      </>
+                    ) : (
+                      <>
+                        Les inscriptions soumises depuis{" "}
+                        <Link to="/acces-gratuit" className="text-primary underline">
+                          Accès gratuit
+                        </Link>{" "}
+                        apparaîtront ici.
+                      </>
+                    )}
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-6 overflow-x-auto border border-border">
+                  <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <th className="px-4 py-3">
+                          {subscriberSegment === "paid" ? "Abonné" : "Lecteur"}
+                        </th>
+                        <th className="px-4 py-3">
+                          {subscriberSegment === "paid" ? "Forfait" : "Module"}
+                        </th>
+                        <th className="px-4 py-3">Fréquence</th>
+                        <th className="px-4 py-3">Rubriques</th>
+                        <th className="px-4 py-3">Statut</th>
+                        <th className="px-4 py-3">Inscription</th>
+                        <th className="px-4 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border bg-background">
+                      {visibleSubscribers.map((subscriber) => {
+                        const plan = getPlanSummaryById(subscriber.plan_id);
+                        const cycleLabel = !plan.isPaid
+                          ? "Gratuit (0 €)"
+                          : subscriber.billing_cycle === "annual"
+                            ? `${plan.annualPriceEur} € / an`
+                            : `${plan.monthlyPriceEur} € / mois`;
+                        const frequencyLabel =
+                          subscriber.frequency === "instant"
+                            ? "Chaque article"
+                            : subscriber.frequency === "monthly"
+                              ? "Mensuelle"
+                              : "Hebdomadaire";
+                        const nextStatus: SubscriptionStatus =
+                          subscriber.status === "active" ? "unsubscribed" : "active";
+                        return (
+                          <tr key={subscriber.id}>
+                            <td className="px-4 py-3">
+                              <div className="font-medium text-foreground break-all">
+                                {subscriber.email}
+                              </div>
+                              {subscriber.first_name && (
+                                <div className="text-xs text-muted-foreground">
+                                  {subscriber.first_name}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="font-medium text-foreground">{plan.name}</div>
+                              <div className="text-xs text-muted-foreground">{cycleLabel}</div>
+                            </td>
+                            <td className="px-4 py-3 text-muted-foreground">{frequencyLabel}</td>
+                            <td className="px-4 py-3 text-xs text-muted-foreground">
+                              {subscriber.topics.length > 0
+                                ? subscriber.topics.join(", ")
+                                : "Toutes"}
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`inline-block border px-2 py-0.5 text-xs ${
+                                  subscriber.status === "active"
+                                    ? "border-primary/40 bg-accent/60 text-primary"
+                                    : "border-border bg-muted/40 text-muted-foreground"
+                                }`}
+                              >
+                                {subscriber.status === "active" ? "Actif" : "Désabonné"}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                              {formatDate(subscriber.created_at)}
+                            </td>
+                            <td className="px-4 py-3 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5">
                                 <Button
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  onClick={() => setConfirmDeleteSubscriberId(null)}
+                                  disabled={updatingSubscriberId === subscriber.id}
+                                  onClick={() =>
+                                    void handleToggleSubscriberStatus(subscriber, nextStatus)
+                                  }
                                   className="rounded-none text-xs"
                                 >
-                                  Annuler
+                                  {subscriber.status === "active" ? "Désabonner" : "Réactiver"}
                                 </Button>
-                              </>
-                            ) : (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                aria-label={`Supprimer ${subscriber.email}`}
-                                onClick={() => setConfirmDeleteSubscriberId(subscriber.id)}
-                                className="rounded-none text-destructive hover:bg-destructive/10 hover:text-destructive"
-                              >
-                                <Trash2 aria-hidden="true" className="h-4 w-4" />
-                              </Button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      )}
+                                {confirmDeleteSubscriberId === subscriber.id ? (
+                                  <>
+                                    <Button
+                                      type="button"
+                                      variant="destructive"
+                                      size="sm"
+                                      onClick={() => void handleDeleteSubscriber(subscriber.id)}
+                                      className="rounded-none text-xs"
+                                    >
+                                      Confirmer
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => setConfirmDeleteSubscriberId(null)}
+                                      className="rounded-none text-xs"
+                                    >
+                                      Annuler
+                                    </Button>
+                                  </>
+                                ) : (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-label={`Supprimer ${subscriber.email}`}
+                                    onClick={() => setConfirmDeleteSubscriberId(subscriber.id)}
+                                    className="rounded-none text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                  >
+                                    <Trash2 aria-hidden="true" className="h-4 w-4" />
+                                  </Button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          );
+        })()}
     </Page>
   );
 }

@@ -12,6 +12,8 @@ describe("App routing", () => {
     "/categories",
     "/redaction",
     "/abonnement",
+    "/souscrire",
+    "/acces-gratuit",
     "/politique-adhesion",
     "/categorie/architecture-web",
     "/article/introduction-typescript",

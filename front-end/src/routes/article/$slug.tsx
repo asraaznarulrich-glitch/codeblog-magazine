@@ -201,9 +201,7 @@ function ArticlePage() {
 
       <aside aria-label="À propos de la rédaction" className="mx-auto mt-10 max-w-2xl px-4 sm:px-6">
         <div className="flex flex-col gap-4 border border-border bg-accent/40 p-5 sm:flex-row sm:items-start sm:gap-5 sm:p-6">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-border bg-background">
-            <BlogMark className="h-7 w-7" />
-          </div>
+          <BlogMark className="h-12 w-12" />
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
               À propos de la rédaction

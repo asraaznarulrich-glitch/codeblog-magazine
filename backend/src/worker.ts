@@ -124,14 +124,13 @@ export default {
       });
     }
 
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return jsonResponse({ error: "Method Not Allowed" }, 405, request, env, "no-store");
-    }
-
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/+$/, "") || "/";
 
     try {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return jsonResponse({ error: "Method Not Allowed" }, 405, request, env, "no-store");
+      }
       if (pathname === "/" || pathname === "/health") {
         return jsonResponse(
           {

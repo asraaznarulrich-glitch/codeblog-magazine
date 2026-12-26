@@ -85,9 +85,7 @@ function EditorialPage() {
         id="presentation"
         className="mt-6 grid scroll-mt-8 gap-8 border-b border-border pb-10 md:grid-cols-[auto_1fr] md:items-start md:gap-10 sm:pb-12"
       >
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center border border-border bg-accent/50 sm:h-24 sm:w-24">
-          <BlogMark className="h-12 w-12 sm:h-14 sm:w-14" />
-        </div>
+        <BlogMark className="h-20 w-20 sm:h-24 sm:w-24" />
 
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
